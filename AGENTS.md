@@ -1,0 +1,53 @@
+# marcus (working name)
+
+A website where real trail video and sound go through two AI models, and a 3D hiker reacts the way the real backpack clip would. This file is for AI assistants. Read `docs/workflow.md` before you change anything.
+
+## Commands
+
+Run these in `prototype/`.
+
+```
+npm ci
+npm run dev        # also shows a Network address for a phone
+npm run build      # checks types, then builds. Run it before every pull request
+```
+
+There are no tests yet. Whoever adds the first ones adds the command here.
+
+## Layout
+
+```
+docs/prd/PRD-marcus.md   what we build, how it behaves, the module interfaces
+docs/adr/                why it is designed this way
+docs/workflow.md         how we work
+prototype/src/events.ts  the scripted situations and their wording
+prototype/src/main.ts    scene, controls and simulation loop
+prototype/src/world.ts   forest, people, animals and the clip
+```
+
+`rules` uses no AI, and must work without the site or the 3D scene.
+
+## Rules that must never break
+
+1. Camera, microphone and chosen files stay in the browser. No server and no uploads (ADR-0001).
+2. No faces. People are remembered by clothing, in memory only. Never save a crop (ADR-0004).
+3. The site never says that something is safe, or which animals are dangerous.
+4. The site says what is scripted and what is real AI. The 3D scene is never evidence (ADR-0002).
+5. This repo is public. No secrets, contact details, interviewee names, proof of eligibility, or text from the private challenge files.
+6. Keep training photos out of the repo. Commit the list and the download script. Record the source and licence of every photo, clip, sound and model.
+7. Test clips are never used for training. Targets never change after results are seen.
+8. No new features after 1 January 2027.
+9. Never invent a number, a date or a test result.
+10. Never force-push. Never merge a pull request that no teammate has checked.
+
+## Decisions
+
+Read the records in `docs/adr/` that cover what you touch. If a change goes against one, say so before you build. Add a new record or a dated note. Don't rewrite the old one.
+
+## Tickets
+
+Use the `/tickets` skill. A pull request says `Part of #<ticket>`. Never close, reassign or delete someone else's ticket.
+
+## Writing
+
+Plain, short English that a student who joined today can follow.
