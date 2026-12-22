@@ -1,0 +1,39 @@
+/** Something the finder saw. Naming the animal comes later. */
+export interface Sighting {
+  kind: 'animal' | 'person'
+  /** 0 to 1. */
+  sure: number
+  /** Fractions of the video frame, from the top left. */
+  box: Box
+}
+export interface Box { x: number; y: number; w: number; h: number }
+
+/** The finder only takes a square of this many pixels. */
+export const SIDE = 640
+/** Cut-off that comes with the model. Weak guesses above it can still be wrong. */
+const CUT_OFF = 0.2
+const VALUES_PER_ROW = 6
+const KINDS = ['animal', 'person'] as const // The third class, vehicle, is not used.
+
+/** Where a video of this size sits inside the square. Grey bars fill the rest. */
+export function fit(width: number, height: number): Box {
+  const scale = SIDE / Math.max(width, height)
+  const w = Math.round(width * scale), h = Math.round(height * scale)
+  return { x: Math.floor((SIDE - w) / 2), y: Math.floor((SIDE - h) / 2), w, h }
+}
+
+export function toSightings(rows: Float32Array, frame: Box): Sighting[] {
+  const found: Sighting[] = []
+  for (let i = 0; i < rows.length; i += VALUES_PER_ROW) {
+    const [x1, y1, x2, y2, sure, label] = rows.subarray(i, i + VALUES_PER_ROW)
+    const kind = KINDS[label]
+    if (!kind || sure < CUT_OFF) continue
+    const left = Math.max(x1, frame.x), right = Math.min(x2, frame.x + frame.w)
+    const top = Math.max(y1, frame.y), bottom = Math.min(y2, frame.y + frame.h)
+    const w = right - left, h = bottom - top
+    // The finder sometimes calls a grey bar a person. Keep a box only if most of it is on the video.
+    if (w <= 0 || h <= 0 || w * h < ((x2 - x1) * (y2 - y1)) / 2) continue
+    found.push({ kind, sure, box: { x: (left - frame.x) / frame.w, y: (top - frame.y) / frame.h, w: w / frame.w, h: h / frame.h } })
+  }
+  return found
+}
