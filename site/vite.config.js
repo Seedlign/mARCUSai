@@ -1,5 +1,10 @@
 import { defineConfig } from 'vite'
-import { viteSingleFile } from 'vite-plugin-singlefile'
 
-// One self-contained HTML file, so teammates can open it without a server.
-export default defineConfig({ plugins: [viteSingleFile()], build: { chunkSizeWarningLimit: 2000 } })
+export default defineConfig({
+  // Relative addresses, so the site works on GitHub Pages and on a laptop.
+  base: './',
+  build: { chunkSizeWarningLimit: 2000 },
+  worker: { format: 'es' },
+  // Vite's dev server can't find the runtime's own file if it repacks it.
+  optimizeDeps: { exclude: ['onnxruntime-web'] },
+})

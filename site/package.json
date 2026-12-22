@@ -9,12 +9,12 @@
   },
   "dependencies": {
     "@fontsource/atkinson-hyperlegible": "^5.3.1",
+    "onnxruntime-web": "1.31.1",
     "three": "^0.188.0"
   },
   "devDependencies": {
     "@types/three": "^0.188.0",
     "typescript": "^7.1.2",
-    "vite": "^8.4.5",
-    "vite-plugin-singlefile": "^2.3.4"
+    "vite": "^8.4.5"
   }
 }
