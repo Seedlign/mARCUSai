@@ -45,3 +45,14 @@ const alert = rules.decide(seen, heard, now)  // after every look or sound
 - `now` is in milliseconds. Use the clip's own time, so a clip always gives the same decisions.
 - An alert comes back once. Whatever shows it decides how long it stays on the screen.
 - `met: 'new'` is given once for each person.
+
+## The simple alarms
+
+Our AI has to beat these. They are in `site/src/rules/alarms.ts` and use no AI. Both go through the same rules, so the comparison is fair.
+
+| Alarm | What it does |
+|---|---|
+| `loudness` | Anything loud is a call for help. With two channels, the louder one gives the side |
+| `motion` | Anything that moves is an animal. A lot of movement is near |
+
+Their cut-offs are starting values. Set them on practice clips, before the trials, and give the alarms a fair chance: a weak opponent proves nothing.
