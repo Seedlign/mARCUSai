@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Sighting } from '../vision/boxes.ts'
+import type { Group } from '../vision/names.ts'
 import { label, speed, summary } from './words.ts'
 
+const named = (s: Sighting, group: Group, sure = 0.8): Sighting => ({ ...s, named: { group, sure } })
 const seen = (kind: Sighting['kind'], sure: number, x = 0.5, h = 0.6): Sighting => ({ kind, sure, box: { x: x - 0.05, y: 0.2, w: 0.1, h } })
 
 test('says what is behind, how near, and on which side of the hiker', () => {
@@ -22,6 +24,17 @@ test('a weak guess is never stated as a fact', () => {
   assert.equal(summary([seen('animal', 0.35)]), 'Not sure. Maybe an animal')
   assert.equal(summary([seen('person', 0.3), seen('animal', 0.25)]), 'Not sure. Maybe a person')
   assert.equal(summary([seen('person', 0.9), seen('animal', 0.35)]), 'Person close behind')
+})
+
+test('uses the name when there is one, and how sure the namer is', () => {
+  assert.equal(label(named(seen('animal', 0.94), 'wild pig', 0.81)), 'Wild pig 81%')
+  assert.equal(summary([named(seen('animal', 0.94, 0.9), 'large lizard')]), 'Large lizard close behind, on your left')
+})
+
+test('different animals are told apart, the closest first', () => {
+  assert.equal(
+    summary([named(seen('animal', 0.9, 0.5, 0.2), 'deer'), seen('animal', 0.9, 0.5, 0.25), named(seen('animal', 0.9), 'monkey'), named(seen('animal', 0.9, 0.5, 0.5), 'monkey'), seen('person', 0.9)]),
+    'Monkey close behind, and 1 more. Animal far behind. Deer far behind. Person close behind')
 })
 
 test('finding nothing never sounds like it is safe', () => {
