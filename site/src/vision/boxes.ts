@@ -1,8 +1,12 @@
-/** Something the finder saw. Naming the animal comes later. */
+import type { Named } from './names.ts'
+
+/** Something the finder saw. */
 export interface Sighting {
   kind: 'animal' | 'person'
-  /** 0 to 1. */
+  /** How sure the finder is, 0 to 1. */
   sure: number
+  /** Only for an animal, and only when our namer is sure enough. Without it, it's just "animal". */
+  named?: Named
   /** Fractions of the video frame, from the top left. */
   box: Box
 }
