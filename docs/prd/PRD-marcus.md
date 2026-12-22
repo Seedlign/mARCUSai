@@ -51,7 +51,7 @@ Every alert comes as voice, vibration and screen. Each can be turned off, but ne
 - GPS, maps, calling rescuers, accounts, a server, storing video
 
 ## Architecture
-A static website (TypeScript, Vite, Three.js), starting from the 3D mock-up in `prototype/`. Python is used only for training.
+A static website (TypeScript, Vite, Three.js), starting from the 3D mock-up, in `site/`. Python is used only for training.
 
 - **Modules and interfaces**
   - `source`: gives video frames and sound. `open() -> frames, audio`

@@ -4,7 +4,7 @@ A website where real trail video and sound go through two AI models, and a 3D hi
 
 ## Commands
 
-Run these in `prototype/`.
+Run these in `site/`.
 
 ```
 npm ci
@@ -20,9 +20,9 @@ There are no tests yet. Whoever adds the first ones adds the command here.
 docs/prd/PRD-marcus.md   what we build, how it behaves, the module interfaces
 docs/adr/                why it is designed this way
 docs/workflow.md         how we work
-prototype/src/events.ts  the scripted situations and their wording
-prototype/src/main.ts    scene, controls and simulation loop
-prototype/src/world.ts   forest, people, animals and the clip
+site/src/events.ts       the scripted situations and their wording
+site/src/main.ts         scene, controls and simulation loop
+site/src/world.ts        forest, people, animals and the clip
 ```
 
 `rules` uses no AI, and must work without the site or the 3D scene.
