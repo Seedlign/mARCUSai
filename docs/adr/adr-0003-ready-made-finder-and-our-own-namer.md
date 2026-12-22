@@ -55,6 +55,12 @@ A credited ready-made model finds people and animals. A small image model that w
 - **IMP-002**: Split photos by observation, so near-identical photos never sit in both training and testing.
 - **IMP-003**: Check: correct names, wrong names, and how often it says "animal" for animals it never trained on.
 
+## Notes
+
+- **22 Dec 2026, finder chosen (#7):** `MDV6-mit-yolov9-c`, a small MegaDetector V6 under the MIT licence. Licence checks are in `docs/credits.md`. The smaller `MDV6-yolov10-c` is AGPL-3.0, so it was left out.
+- **Speed on one laptop (Intel graphics, Chrome):** about 7 looks a second alone, and about 5 on the site beside the 3D scene. Without WebGPU it needs about 2.6 seconds for one look. Android phone: not measured yet.
+- **Seen while trying it:** on an empty forest path it called rocks "animal" with scores of 0.23 to 0.35, so the site shows anything under 0.5 as "maybe". The rules (#3) should treat weak scores with care too.
+
 ## References
 
 - **REF-001**: `docs/prd/PRD-marcus.md`
