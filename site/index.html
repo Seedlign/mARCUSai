@@ -13,7 +13,7 @@
       <div id="tag" class="tag" hidden></div>
       <header>
         <h1>The clip that watches your back</h1>
-        <p>Warns hikers about what they can't see behind them. This 3D scene is scripted. <a href="#live">Try the real AI on a video</a></p>
+        <p>Warns hikers about what they can't see behind them. The situations are scripted. The real videos use real AI.</p>
       </header>
       <div class="views" role="group" aria-label="Camera view">
         <button data-view="follow" aria-pressed="true">Trail</button>
@@ -31,51 +31,48 @@
         </div>
         <div class="motor" id="motor-r"><span>Right</span></div>
       </div>
+      <figure class="live" id="live">
+        <div class="screen">
+          <div class="frame">
+            <div id="live-video"></div>
+            <canvas id="live-frozen" hidden></canvas>
+            <div id="live-boxes" aria-hidden="true"></div>
+          </div>
+        </div>
+        <figcaption>Real video, real AI</figcaption>
+      </figure>
     </section>
     <section class="deck">
-      <div class="picker" id="picker"></div>
+      <div class="picker" id="picker">
+        <div class="group" role="group" aria-label="Real video, real AI">
+          <h2>Real video, real AI</h2>
+          <button data-source="macaque" aria-pressed="false">Monkey clip</button>
+          <button data-source="file" aria-pressed="false">Your own video</button>
+          <button data-source="webcam" aria-pressed="false">Webcam</button>
+          <button id="live-stop" hidden>Stop</button>
+          <input id="live-file" type="file" accept="video/*" hidden />
+          <div class="result">
+            <span id="live-says" aria-live="polite">The video stays on this device.</span>
+            <span id="live-pace"></span>
+            <progress id="live-progress" max="1" value="0" aria-label="Loading the AI" hidden></progress>
+          </div>
+        </div>
+      </div>
       <div class="readout">
         <dl id="steps">
           <div data-step="sense"><dt>Sense</dt><dd></dd></div>
           <div data-step="decide"><dt>Decide</dt><dd></dd></div>
           <div data-step="act"><dt>Act</dt><dd></dd></div>
         </dl>
-        <div class="versus">
+        <div class="versus" id="versus">
           <h2>What simple alarms would do</h2>
           <p><span>Loudness alarm</span><b id="loud"></b></p>
           <p><span>Motion alarm</span><b id="motion"></b></p>
         </div>
       </div>
-    </section>
-    <section class="live" id="live" aria-labelledby="live-title">
-      <div class="screen">
-        <p class="empty">Pick a video to see what the AI finds.</p>
-        <div class="frame">
-          <div id="live-video"></div>
-          <canvas id="live-frozen" hidden></canvas>
-          <div id="live-boxes" aria-hidden="true"></div>
-        </div>
-      </div>
-      <div class="about">
-        <h2 id="live-title">Real AI on real video</h2>
-        <p>A ready-made model finds people and animals. It can't name the animal yet, and it doesn't move the 3D hiker yet. The video stays on this device.</p>
-        <div class="group" role="group" aria-label="Video to look at">
-          <button data-source="macaque" aria-pressed="false">Monkey clip</button>
-          <button data-source="file" aria-pressed="false">Your own video</button>
-          <button data-source="webcam" aria-pressed="false">Webcam</button>
-          <button id="live-stop" hidden>Stop</button>
-          <input id="live-file" type="file" accept="video/*" hidden />
-        </div>
-        <div class="result">
-          <strong id="live-says" aria-live="polite">Not started</strong>
-          <progress id="live-progress" max="1" value="0" aria-label="Loading the AI" hidden></progress>
-          <span id="live-pace"></span>
-        </div>
-        <p class="credit">Finder: <a href="https://github.com/microsoft/MegaDetector">MegaDetector V6</a> by Microsoft AI for Good Lab, MIT licence. Monkey clip: <a href="https://commons.wikimedia.org/wiki/File:Crab_eating_macaque_walking.webm">Bruce Cowan</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p>
-      </div>
+      <p class="credit">The AI that finds people and animals: <a href="https://github.com/microsoft/MegaDetector">MegaDetector V6</a> by Microsoft AI for Good Lab, MIT licence. Monkey clip: <a href="https://commons.wikimedia.org/wiki/File:Crab_eating_macaque_walking.webm">Bruce Cowan</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p>
     </section>
   </main>
   <script type="module" src="/src/main.ts"></script>
-  <script type="module" src="/src/live/live.ts"></script>
 </body>
 </html>

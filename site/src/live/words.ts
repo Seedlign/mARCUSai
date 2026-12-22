@@ -1,27 +1,26 @@
-import type { Sighting } from '../vision/boxes'
-
-/** Below this the finder is more likely wrong than right by its own score, so we say "maybe". */
-export const isWeak = (s: Sighting) => s.sure < 0.5
+import { isWeak, type Sighting } from '../vision/boxes.ts'
+import { placeOf, sizeOf } from '../vision/place.ts'
 
 export function label(s: Sighting): string {
   const name = isWeak(s) ? `Maybe ${s.kind}` : s.kind === 'person' ? 'Person' : 'Animal'
   return `${name} ${Math.round(s.sure * 100)}%`
 }
 
-function count(list: Sighting[]): string {
-  const people = list.filter((s) => s.kind === 'person').length
-  const animals = list.length - people
-  return [
-    people && `${people} ${people === 1 ? 'person' : 'people'}`,
-    animals && `${animals} ${animals === 1 ? 'animal' : 'animals'}`,
-  ].filter(Boolean).join(', ')
+function where(list: Sighting[], name: string): string {
+  const closest = list.reduce((a, b) => (sizeOf(b.box) > sizeOf(a.box) ? b : a))
+  const { side, near } = placeOf(closest.box)
+  return `${name} ${near ? 'close' : 'far'} behind${side ? `, on your ${side < 0 ? 'left' : 'right'}` : ''}${list.length > 1 ? `, and ${list.length - 1} more` : ''}`
 }
 
+/** What the finder sees, for the hiker. */
 export function summary(list: Sighting[]): string {
-  const strong = list.filter((s) => !isWeak(s))
-  if (strong.length) return count(strong)
+  const sure = list.filter((s) => !isWeak(s))
+  const animals = sure.filter((s) => s.kind === 'animal'), people = sure.filter((s) => s.kind === 'person')
+  if (sure.length) return [animals.length && where(animals, 'Animal'), people.length && where(people, 'Person')].filter(Boolean).join('. ')
   // Quiet never means safe, so say that it can miss things.
-  return list.length ? `Not sure. Maybe ${count(list)}` : 'Nothing found. It can miss things'
+  if (!list.length) return 'Nothing found. It can miss things'
+  const best = list.reduce((a, b) => (b.sure > a.sure ? b : a))
+  return `Not sure. Maybe ${best.kind === 'animal' ? 'an animal' : 'a person'}`
 }
 
 export function speed(msPerLook: number): string {

@@ -305,6 +305,38 @@ export class Junglefowl {
   }
 }
 
+/** An animal that can't be named: a soft dark shadow with no head, legs or tail to guess from. */
+export class Shade {
+  readonly group = new THREE.Group()
+  private puffs: THREE.Sprite[]
+
+  constructor() {
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = 128
+    const draw = canvas.getContext('2d')!
+    const soft = draw.createRadialGradient(64, 64, 10, 64, 64, 64)
+    soft.addColorStop(0, 'rgba(22, 21, 17, .95)')
+    soft.addColorStop(0.55, 'rgba(22, 21, 17, .75)')
+    soft.addColorStop(1, 'rgba(22, 21, 17, 0)')
+    draw.fillStyle = soft
+    draw.fillRect(0, 0, 128, 128)
+    const smoke = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(canvas), depthWrite: false })
+    this.puffs = [[-0.2, 0.44, 0.8], [0.22, 0.42, 0.76], [0, 0.56, 0.86]].map(([x, y, size]) => {
+      const puff = new THREE.Sprite(smoke)
+      puff.position.set(x, y, 0)
+      puff.scale.setScalar(size)
+      puff.userData.size = size
+      puff.renderOrder = 1 // over the camera's cone, which would wash it out
+      this.group.add(puff)
+      return puff
+    })
+  }
+
+  drift(t: number) {
+    this.puffs.forEach((p, i) => { p.scale.setScalar(p.userData.size * (1 + Math.sin(t * 1.7 + i * 2.1) * 0.08)) })
+  }
+}
+
 /** The device: rear camera, two microphones and a status light. */
 export class Clip {
   readonly group = new THREE.Group()

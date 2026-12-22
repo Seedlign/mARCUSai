@@ -3,17 +3,25 @@ import { test } from 'node:test'
 import type { Sighting } from '../vision/boxes.ts'
 import { label, speed, summary } from './words.ts'
 
-const seen = (kind: Sighting['kind'], sure: number): Sighting => ({ kind, sure, box: { x: 0, y: 0, w: 1, h: 1 } })
+const seen = (kind: Sighting['kind'], sure: number, x = 0.5, h = 0.6): Sighting => ({ kind, sure, box: { x: x - 0.05, y: 0.2, w: 0.1, h } })
 
-test('counts people and animals in plain words', () => {
-  assert.equal(summary([seen('person', 0.9), seen('person', 0.8), seen('animal', 0.7)]), '2 people, 1 animal')
-  assert.equal(summary([seen('person', 0.9)]), '1 person')
+test('says what is behind, how near, and on which side of the hiker', () => {
+  assert.equal(summary([seen('person', 0.9)]), 'Person close behind')
+  assert.equal(summary([seen('animal', 0.9, 0.9)]), 'Animal close behind, on your left')
+  assert.equal(summary([seen('animal', 0.9, 0.1, 0.2)]), 'Animal far behind, on your right')
+})
+
+test('names the closest of each kind and counts the rest, animals first', () => {
+  assert.equal(
+    summary([seen('person', 0.9, 0.1, 0.2), seen('person', 0.8), seen('person', 0.7, 0.1, 0.2), seen('animal', 0.7, 0.5, 0.2)]),
+    'Animal far behind. Person close behind, and 2 more')
 })
 
 test('a weak guess is never stated as a fact', () => {
   assert.equal(label(seen('animal', 0.35)), 'Maybe animal 35%')
-  assert.equal(summary([seen('animal', 0.35)]), 'Not sure. Maybe 1 animal')
-  assert.equal(summary([seen('person', 0.9), seen('animal', 0.35)]), '1 person')
+  assert.equal(summary([seen('animal', 0.35)]), 'Not sure. Maybe an animal')
+  assert.equal(summary([seen('person', 0.3), seen('animal', 0.25)]), 'Not sure. Maybe a person')
+  assert.equal(summary([seen('person', 0.9), seen('animal', 0.35)]), 'Person close behind')
 })
 
 test('finding nothing never sounds like it is safe', () => {

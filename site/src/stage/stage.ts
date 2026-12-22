@@ -2,7 +2,9 @@ import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import type { Alert } from '../alert'
 import type { Actor, TrailEvent } from '../events'
-import { Boar, Clip, Forest, HAZE, Junglefowl, Macaque, Person, plantGeometry } from '../world'
+import type { Sighting } from '../vision/boxes'
+import { Boar, Clip, Forest, HAZE, Junglefowl, Macaque, Person, Shade, plantGeometry } from '../world'
+import { Cast } from './cast'
 
 const $ = <T extends Element = HTMLElement>(s: string) => document.querySelector<T>(s)!
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -75,6 +77,22 @@ actors.friends.add(...friends.map((f) => f.group))
 const passer = new Person({ shirt: 0x7a5a86, trousers: 0x2f3638, skin: 0xb98560 })
 actors.passer.add(passer.group)
 for (const a of Object.values(actors)) { a.visible = false; scene.add(a) }
+
+// Stand-ins for whatever the finder sees in a real video. All people look the same, and an animal has no shape we could guess.
+const cast = new Cast()
+const bodies = cast.parts.map(({ kind }) => {
+  const body = kind === 'person' ? new Person({ shirt: 0xa9b3a6, trousers: 0x6d776d, skin: 0xc3c8ba }) : new Shade()
+  body.group.visible = false
+  scene.add(body.group)
+  return body
+})
+const tags = bodies.map(() => {
+  const el = document.createElement('div')
+  el.className = 'tag'
+  el.hidden = true
+  tag.after(el)
+  return el
+})
 
 // Area the rear camera covers.
 const FOV = THREE.MathUtils.degToRad(74)
@@ -159,12 +177,23 @@ export function play(e: TrailEvent, told: typeof onBeat) {
   clock = 0
   beat = -1
   for (const [k, a] of Object.entries(actors)) a.visible = k === e.actor
-  show(null)
+  cast.clear()
+  show([], null)
   reach(0)
 }
 
-/** Buzzes the straps and lights the wrist to match the alert. */
-export function show(next: Alert | null) {
+/** Ends the story or the live view, and leaves the hiker walking alone. */
+export function clear() {
+  current = null
+  for (const a of Object.values(actors)) a.visible = false
+  cast.clear()
+  show([], null)
+}
+
+/** Acts out what the finder sees and what the rules decided. Call it after every look. */
+export function show(sightings: Sighting[], next: Alert | null) {
+  cast.see(sightings)
+  if (next === alert) return
   alert = next
   age = 0
 }
@@ -240,6 +269,16 @@ function step(dt: number) {
     }
   }
 
+  cast.glide(dt)
+  cast.parts.forEach((p, i) => {
+    const body = bodies[i]
+    body.group.visible = p.on
+    if (!p.on) return
+    body.group.position.set(p.x, Math.abs(p.x) < 1.2 ? DECK : 0, p.z)
+    if (body instanceof Person) body.walk(phase + i * 2, speed / 1.25)
+    else body.drift(calm ? 0 : now + i)
+  })
+
   // Sound travelling out from its source.
   soundRings.forEach((r, i) => {
     const k = clock * 0.75 - i * 0.22
@@ -281,8 +320,10 @@ function step(dt: number) {
   cone.visible = view !== 'rear' && !blocked
   clip.light.color.set(blocked ? 0xf0a81e : 0x18a77a)
   found = !!e?.seen && !!e.actor && actors[e.actor].visible && clock > T.decide && actors[e.actor].position.z > 1.3
-  coneMat.color.set(found && e!.level !== 'none' ? COLOR[e!.level] : 0xfaf6d8)
-  coneMat.opacity = found ? 0.42 : 0.3
+  const live = cast.parts.some((p) => p.on)
+  const level = live ? alert?.level : found && e!.level !== 'none' ? e!.level : undefined
+  coneMat.color.set(level ? COLOR[level] : 0xfaf6d8)
+  coneMat.opacity = found || live ? 0.42 : 0.3
   watch.color.set(alert ? COLOR[alert.level] : 0x0c1210)
   // Lightning before the thunder. Kept soft, and skipped for reduced motion.
   sky.intensity = 2.1 + (e?.flash && !calm ? Math.exp(-Math.pow((clock - 0.35) * 5, 2)) * 1.6 : 0)
@@ -307,24 +348,30 @@ function frameCamera(dt: number) {
   canvas.style.filter = view === 'rear' && glide === 1 && clip.leaf.visible ? 'brightness(.12)' : ''
 
   $('#mirror').hidden = view !== 'rear'
+  camera.updateMatrixWorld()
   tag.hidden = !found
-  if (found) {
-    // Flat box around whatever the camera model found.
-    camera.updateMatrixWorld()
-    const { clientWidth: w, clientHeight: h } = canvas
-    let l = Infinity, r = -Infinity, t = Infinity, b = -Infinity
-    actors[current!.actor!].traverse((o) => {
-      if (!(o instanceof THREE.Mesh) || o.userData.cover) return
-      bounds.setFromObject(o)
-      for (let i = 0; i < 8; i++) {
-        v.set(i & 1 ? bounds.max.x : bounds.min.x, i & 2 ? bounds.max.y : bounds.min.y, i & 4 ? bounds.max.z : bounds.min.z).project(camera)
-        const x = ((v.x + 1) / 2) * w, y = ((1 - v.y) / 2) * h
-        l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, y); b = Math.max(b, y)
-      }
-    })
-    tag.dataset.label = current!.seen
-    Object.assign(tag.style, { transform: `translate(${l - 6}px, ${t - 6}px)`, width: `${r - l + 12}px`, height: `${b - t + 12}px` })
-  }
+  if (found) outline(tag, actors[current!.actor!], current!.seen!)
+  cast.parts.forEach((p, i) => {
+    tags[i].hidden = !p.on
+    if (p.on) outline(tags[i], bodies[i].group, p.kind === 'person' ? 'Person' : 'Animal')
+  })
+}
+
+/** Flat box around something in the scene, like the ones the camera model draws. */
+function outline(el: HTMLElement, thing: THREE.Object3D, name: string) {
+  const { clientWidth: w, clientHeight: h } = canvas
+  let l = Infinity, r = -Infinity, t = Infinity, b = -Infinity
+  thing.traverse((o) => {
+    if (!(o instanceof THREE.Mesh || o instanceof THREE.Sprite) || o.userData.cover) return
+    bounds.setFromObject(o)
+    for (let i = 0; i < 8; i++) {
+      v.set(i & 1 ? bounds.max.x : bounds.min.x, i & 2 ? bounds.max.y : bounds.min.y, i & 4 ? bounds.max.z : bounds.min.z).project(camera)
+      const x = ((v.x + 1) / 2) * w, y = ((1 - v.y) / 2) * h
+      l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, y); b = Math.max(b, y)
+    }
+  })
+  el.dataset.label = name
+  Object.assign(el.style, { transform: `translate(${l - 6}px, ${t - 6}px)`, width: `${r - l + 12}px`, height: `${b - t + 12}px` })
 }
 
 /** Jumps to a fixed moment and stays there, for pictures. */
@@ -338,9 +385,9 @@ let last = performance.now()
 let visible = true
 new IntersectionObserver(([x]) => { visible = x.isIntersecting; last = performance.now() }).observe(canvas)
 // The finder shares the graphics chip, so the scene draws less often while it runs.
-const live = $('#live')
+const video = $('#live')
 renderer.setAnimationLoop((t) => {
-  if (live.hasAttribute('data-on') && t - last < 30) return
+  if (video.hasAttribute('data-on') && t - last < 30) return
   const dt = Math.min(0.05, Math.max(0, (t - last) / 1000))
   last = t
   if (!visible) return
