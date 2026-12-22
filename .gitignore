@@ -1,0 +1,8 @@
+node_modules/
+dist/
+logs/
+.claude/*
+!.claude/skills/
+.claude/skills/*
+!.claude/skills/tickets/
+PLAN.md

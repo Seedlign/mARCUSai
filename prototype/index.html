@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Trail clip mock-up</title>
+</head>
+<body>
+  <main>
+    <section class="stage" aria-label="3D view of a hiker wearing the clip">
+      <canvas id="scene"></canvas>
+      <div id="tag" class="tag" hidden></div>
+      <header>
+        <h1>The clip that watches your back</h1>
+        <p>Warns hikers about what they can't see behind them. Scripted mock-up: no AI is running yet.</p>
+      </header>
+      <div class="views" role="group" aria-label="Camera view">
+        <button data-view="follow" aria-pressed="true">Trail</button>
+        <button data-view="close" aria-pressed="false">The clip</button>
+        <button data-view="rear" aria-pressed="false">What it sees</button>
+      </div>
+      <p id="mirror" class="mirror" hidden>Looking backwards, so left and right swap.</p>
+      <div class="wrist" id="wrist" data-level="none">
+        <div class="motor" id="motor-l"><span>Left</span></div>
+        <div class="face">
+          <div class="status"><i id="light"></i><span id="status">Working</span></div>
+          <svg id="arrow" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 6v34M10 26l14 14 14-14" /></svg>
+          <strong id="message" aria-live="polite">Listening</strong>
+          <span id="detail">Nothing to report</span>
+        </div>
+        <div class="motor" id="motor-r"><span>Right</span></div>
+      </div>
+    </section>
+    <section class="deck">
+      <div class="picker" id="picker"></div>
+      <div class="readout">
+        <dl id="steps">
+          <div data-step="sense"><dt>Sense</dt><dd></dd></div>
+          <div data-step="decide"><dt>Decide</dt><dd></dd></div>
+          <div data-step="act"><dt>Act</dt><dd></dd></div>
+        </dl>
+        <div class="versus">
+          <h2>What simple alarms would do</h2>
+          <p><span>Loudness alarm</span><b id="loud"></b></p>
+          <p><span>Motion alarm</span><b id="motion"></b></p>
+        </div>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

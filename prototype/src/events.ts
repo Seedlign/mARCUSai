@@ -1,0 +1,116 @@
+export type Level = 'strong' | 'gentle' | 'none'
+export type Actor = 'caller' | 'boar' | 'friends' | 'passer' | 'bird' | 'monkey' | 'hidden'
+
+/** Every outcome here is scripted. Real results must come from the trained models. */
+export interface TrailEvent {
+  id: string
+  label: string
+  group: 'Should warn' | 'Should stay quiet' | 'Something fails'
+  actor?: Actor
+  /** Where the sound comes from, relative to the hiker (x: left -, right +; z: behind +). */
+  sound?: [number, number, number]
+  /** Label the camera model would put on what it sees. */
+  seen?: 'Human' | 'Wild boar' | 'Monkey' | 'Bird' | 'Animal'
+  /** -1 left, 1 right, 0 both sides. */
+  side: -1 | 0 | 1
+  level: Level
+  sense: string
+  decide: string
+  act: string
+  message: string
+  detail: string
+  loud: boolean
+  flash?: boolean
+  blocked?: boolean
+}
+
+export const EVENTS: TrailEvent[] = [
+  {
+    id: 'scream', label: 'Scream, left', group: 'Should warn', actor: 'caller', seen: 'Human',
+    sound: [-3.6, 1.5, 3], side: -1, level: 'strong', loud: true,
+    sense: 'Loud sound, stronger in the left microphone. A shape appears behind.',
+    decide: 'Scream, confident. The camera sees a human.',
+    act: 'Strong buzz on the left.',
+    message: 'Call for help', detail: 'Behind you, left',
+  },
+  {
+    id: 'whistle', label: 'Whistle, nobody in view', group: 'Should warn',
+    sound: [6, 1.2, 5], side: 1, level: 'strong', loud: true,
+    sense: 'Sharp sound, stronger in the right microphone. Only trees behind.',
+    decide: 'Whistle blast, confident. Nobody seen, but trees may hide them.',
+    act: 'Strong buzz on the right anyway.',
+    message: 'Call for help', detail: 'Right. Nobody seen yet',
+  },
+  {
+    id: 'faint', label: 'Faint shout', group: 'Should warn',
+    sound: [-8, 1.2, 6], side: -1, level: 'gentle', loud: false,
+    sense: 'Quiet sound on the left, mixed with insects.',
+    decide: 'Might be a shout. Not sure.',
+    act: 'Gentle buzz on the left.',
+    message: 'Possible call', detail: 'Left. Take a look',
+  },
+  {
+    id: 'boar', label: 'Wild boar behind', group: 'Should warn', actor: 'boar', seen: 'Wild boar',
+    side: 0, level: 'strong', loud: false,
+    sense: 'No unusual sound. A shape moves in the rear camera.',
+    decide: 'Wild boar, confident.',
+    act: 'Strong buzz on both sides.',
+    message: 'Wild boar behind', detail: 'Keep your distance',
+  },
+  {
+    id: 'monkey', label: 'Monkey behind', group: 'Should warn', actor: 'monkey', seen: 'Monkey',
+    side: 0, level: 'strong', loud: false,
+    sense: 'No unusual sound. A shape follows in the rear camera.',
+    decide: 'Monkey, confident.',
+    act: 'Strong buzz on both sides.',
+    message: 'Monkey behind', detail: 'Keep food out of sight',
+  },
+  {
+    id: 'hidden', label: 'Half-hidden animal', group: 'Should warn', actor: 'hidden', seen: 'Animal',
+    side: 1, level: 'strong', loud: false,
+    sense: 'A dark shape behind the ferns, on the right.',
+    decide: 'Surely an animal, but not sure which one. So it just says "animal".',
+    act: 'Strong buzz on the right.',
+    message: 'Animal behind', detail: 'Right. Keep your distance',
+  },
+  {
+    id: 'laugh', label: 'Friends laughing', group: 'Should stay quiet', actor: 'friends', seen: 'Human',
+    sound: [0, 1.6, 5.4], side: 0, level: 'none', loud: true,
+    sense: 'Loud voices. Two shapes behind.',
+    decide: 'Laughter, not a call for help. The camera sees humans.',
+    act: 'No buzz.',
+    message: 'Listening', detail: 'Nothing to report',
+  },
+  {
+    id: 'thunder', label: 'Thunder', group: 'Should stay quiet',
+    sound: [9, 7, -16], side: 0, level: 'none', loud: true, flash: true,
+    sense: 'Very loud, low rumble.',
+    decide: 'Thunder, not a call for help.',
+    act: 'No buzz. Storm warnings are not part of this version.',
+    message: 'Listening', detail: 'Nothing to report',
+  },
+  {
+    id: 'passer', label: 'Hiker walks past', group: 'Should stay quiet', actor: 'passer', seen: 'Human',
+    side: 0, level: 'none', loud: false,
+    sense: 'Footsteps. A shape gets closer.',
+    decide: 'Human, with no call for help.',
+    act: 'No buzz, and no picture is saved.',
+    message: 'Listening', detail: 'Nothing to report',
+  },
+  {
+    id: 'bird', label: 'Junglefowl on the trail', group: 'Should stay quiet', actor: 'bird', seen: 'Bird',
+    side: 0, level: 'none', loud: false,
+    sense: 'Small movement low in the rear camera.',
+    decide: 'Bird, confident. Not something to warn about.',
+    act: 'No buzz.',
+    message: 'Listening', detail: 'Nothing to report',
+  },
+  {
+    id: 'blocked', label: 'Leaf covers camera', group: 'Something fails',
+    side: 0, level: 'gentle', loud: false, blocked: true,
+    sense: 'The rear camera picture goes dark.',
+    decide: 'Camera blocked. The microphones still work.',
+    act: 'Gentle buzz. The light turns amber until the camera is clear.',
+    message: 'Camera blocked', detail: 'Still listening',
+  },
+]
