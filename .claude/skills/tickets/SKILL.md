@@ -22,7 +22,7 @@ Plain GitHub only: the `gh` command, issues, and one Project board.
 2. Spread the work (see below), then show it as a table: title, area, person, priority, hours, week, target date, what it waits for. **File nothing until the user approves it.**
 3. Skip any title that already exists: `gh issue list --state all --limit 200 --json number,title`.
 4. File tickets in the order they depend on each other, so the text can link to real issue numbers. For each one: `gh issue create --title --body-file --label <area> --milestone <version>`, then `gh project item-add`, then set its fields with `gh project item-edit`. New tickets start in Backlog.
-5. Assign by area, and balance the hours: models go to `acmrsu`, web to `Romeo-04`, 3D to `Emyol`, and `Seedlign` can take any area. If someone has no access yet, leave theirs unassigned with their area label.
+5. Assign by area, and balance the hours: models go to `acmrsu`, web to `Romeo-04`, 3D to `Emyol`, and `Seedlign` can take any area. Name one lead, and add a helper from another area where it's useful. End the ticket with `**Lead:** x · **Helping:** y`. If someone has no access yet, write their name there and assign them later.
 6. Reply with links, grouped by area.
 
 ### Spreading the work
@@ -54,9 +54,9 @@ Write for a student who joined today. Explain a technical word the first time. T
 ## How work moves
 
 - Starting a ticket: move it to In Progress.
-- Branch: `feat/<issue>-<short-name>` from `main`. One ticket, one branch, one pull request with `Closes #<issue>`.
-- Opening the pull request moves it to In Review. One teammate checks it before it merges. GitHub then closes the ticket, and it goes to Done.
+- Branch: `feat/<issue>-<short-name>` from `main`. A ticket can have several branches and pull requests, from several people. Each pull request says `Part of #<issue>`. Never write `Closes`, `Fixes` or `Resolves #<issue>`: GitHub would close the ticket on merge.
+- One teammate checks each pull request before it merges. Move the ticket to In Review when the last pull request it needs is open.
 - Stuck: move it to Blocked and comment what you're waiting for.
 - Still open after its week: move it to the next week and comment why.
-- Tickets without code (interviews, recordings) are closed by hand, with a comment saying where the result is.
+- Merging never closes a ticket. The lead closes it by hand when every "Finished when" box is ticked, with a comment saying where the result is. It then goes to Done.
 - Never close, reassign or delete someone else's ticket without asking the user.

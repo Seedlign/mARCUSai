@@ -2,7 +2,7 @@
 
 **Type:** create
 **Status:** approved
-**Branch:** one branch and pull request per ticket (`feat/<issue>-<slug>` into `main`), checked by one teammate
+**Branch:** `feat/<issue>-<slug>` into `main`, each pull request checked by one teammate. A ticket can have many pull requests, and is closed by hand
 **Finished by:** Mon 4 Jan 2027. 5-9 Jan is buffer only.
 **Challenge deadline:** Sat 9 Jan 2027. Demo Weekend: Sun 31 Jan 2027
 
@@ -130,4 +130,4 @@ no. There's no login, server, database, payment or secret. Camera, microphone an
 | Romeo-04 | Web: the site, running the models in it, trial runner | Design note |
 | Emyol (invite pending) | 3D scene, animals, demo flow | |
 
-Everyone must be able to explain the whole system, and writes their own reflection.
+Each ticket has one lead and usually a helper from another area. Everyone must be able to explain the whole system, and writes their own reflection.
