@@ -3,6 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import type { Alert } from '../alert'
 import type { Actor, TrailEvent } from '../events'
 import type { Sighting } from '../vision/boxes'
+import { nameOf, type Group } from '../vision/names'
 import { Boar, Clip, Forest, HAZE, Junglefowl, Macaque, Person, Shade, plantGeometry } from '../world'
 import { Cast } from './cast'
 
@@ -78,15 +79,41 @@ const passer = new Person({ shirt: 0x7a5a86, trousers: 0x2f3638, skin: 0xb98560 
 actors.passer.add(passer.group)
 for (const a of Object.values(actors)) { a.visible = false; scene.add(a) }
 
-// Stand-ins for whatever the finder sees in a real video. All people look the same, and an animal has no shape we could guess.
+// Stand-ins for whatever the AI sees in a real video.
+interface Body {
+  group: THREE.Group
+  /** `pace` is 0 when the hiker stands still and 1 at full speed. */
+  move(t: number, pace: number): void
+}
+/** The animals that have a 3D model. Any other animal is a vague shape with its name on the label. Add the rest here (#14). */
+const ANIMALS: Partial<Record<Group, () => Body>> = {
+  'wild pig': () => { const a = new Boar(); return { group: a.group, move: (t, pace) => a.trot(t * 9, pace * 0.6) } },
+  monkey: () => { const a = new Macaque(); a.group.scale.setScalar(1.25); return { group: a.group, move: (t, pace) => a.prowl(t, pace * 0.6) } },
+  bird: () => { const a = new Junglefowl(); a.group.scale.setScalar(1.35); return { group: a.group, move: (t, pace) => a.strut(t, pace) } },
+}
+const person = (): Body => {
+  // All people look the same.
+  const p = new Person({ shirt: 0xa9b3a6, trousers: 0x6d776d, skin: 0xc3c8ba })
+  return { group: p.group, move: (t, pace) => p.walk(t * 4.9, pace) }
+}
+const vague = (): Body => { const s = new Shade(); return { group: s.group, move: (t) => s.drift(t) } }
+
 const cast = new Cast()
-const bodies = cast.parts.map(({ kind }) => {
-  const body = kind === 'person' ? new Person({ shirt: 0xa9b3a6, trousers: 0x6d776d, skin: 0xc3c8ba }) : new Shade()
-  body.group.visible = false
-  scene.add(body.group)
+/** The bodies each part has needed so far. */
+const wardrobe = cast.parts.map(() => new Map<() => Body, Body>())
+/** Shows the right body for a part, and hides the others. */
+function dress(i: number): Body {
+  const { kind, group } = cast.parts[i], make = kind === 'person' ? person : (group && ANIMALS[group]) ?? vague
+  let body = wardrobe[i].get(make)
+  if (!body) {
+    body = make()
+    scene.add(body.group)
+    wardrobe[i].set(make, body)
+  }
+  for (const other of wardrobe[i].values()) other.group.visible = other === body
   return body
-})
-const tags = bodies.map(() => {
+}
+const tags = cast.parts.map(() => {
   const el = document.createElement('div')
   el.className = 'tag'
   el.hidden = true
@@ -271,12 +298,10 @@ function step(dt: number) {
 
   cast.glide(dt)
   cast.parts.forEach((p, i) => {
-    const body = bodies[i]
-    body.group.visible = p.on
-    if (!p.on) return
+    if (!p.on) return wardrobe[i].forEach((body) => { body.group.visible = false })
+    const body = dress(i)
     body.group.position.set(p.x, Math.abs(p.x) < 1.2 ? DECK : 0, p.z)
-    if (body instanceof Person) body.walk(phase + i * 2, speed / 1.25)
-    else body.drift(calm ? 0 : now + i)
+    body.move(calm ? 0 : now + i, speed / 1.25)
   })
 
   // Sound travelling out from its source.
@@ -353,7 +378,7 @@ function frameCamera(dt: number) {
   if (found) outline(tag, actors[current!.actor!], current!.seen!)
   cast.parts.forEach((p, i) => {
     tags[i].hidden = !p.on
-    if (p.on) outline(tags[i], bodies[i].group, p.kind === 'person' ? 'Person' : 'Animal')
+    if (p.on) outline(tags[i], dress(i).group, nameOf(p.kind, p.group))
   })
 }
 

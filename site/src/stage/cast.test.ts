@@ -54,6 +54,14 @@ test('a crowd shows the closest few, and an animal is never pushed out by people
   assert.equal(on(cast).filter((p) => p.kind === 'animal').length, 1)
 })
 
+test('a body carries the name of the animal it stands for, and drops it when the name goes', () => {
+  const cast = new Cast()
+  cast.see([{ ...seen('animal', 0.5, 0.5), named: { group: 'monkey', sure: 0.8 } }])
+  assert.equal(on(cast)[0].group, 'monkey')
+  cast.see([seen('animal', 0.5, 0.5)])
+  assert.equal(on(cast)[0].group, undefined)
+})
+
 test('clear empties the scene at once', () => {
   const cast = new Cast()
   cast.see([seen('person', 0.5, 0.5)])
