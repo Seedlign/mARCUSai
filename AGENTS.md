@@ -23,7 +23,8 @@ docs/adr/                why it is designed this way
 docs/workflow.md         how we work
 docs/credits.md          source and licence of every model, clip and sound
 site/src/events.ts       the scripted situations and their wording
-site/src/main.ts         scene, controls and simulation loop
+site/src/main.ts          the page: situations, wrist screen, what the hiker is told
+site/src/stage/          the 3D scene, its camera and movement. show(alert) buzzes it
 site/src/world.ts        forest, people, animals and the clip
 site/src/vision/         the finder: people and animals in a video frame
 site/src/live/           clip or webcam on the page, with the finder's boxes
