@@ -60,6 +60,7 @@ A credited ready-made model finds people and animals. A small image model that w
 - **22 Dec 2026, finder chosen (#7):** `MDV6-mit-yolov9-c`, a small MegaDetector V6 under the MIT licence. Licence checks are in `docs/credits.md`. The smaller `MDV6-yolov10-c` is AGPL-3.0, so it was left out.
 - **Speed on one laptop (Intel graphics, Chrome):** about 7 looks a second alone, and about 5 on the site beside the 3D scene. Without WebGPU it needs about 2.6 seconds for one look. Android phone: not measured yet.
 - **Seen while trying it:** on an empty forest path it called rocks "animal" with scores of 0.23 to 0.35, so the site shows anything under 0.5 as "maybe". The rules (#3) should treat weak scores with care too.
+- **22 Dec 2026, how the namer plugs in (#12):** two files, described in `docs/namer.md`. The site averages the last 5 looks at the same animal before it gives a name, because one odd look could give a wrong one. If the namer is missing or broken, every animal is "animal".
 
 ## References
 
