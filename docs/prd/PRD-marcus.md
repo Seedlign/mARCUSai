@@ -107,7 +107,7 @@ no. There's no login, server, database, payment or secret. Camera, microphone an
 | 9 | Voice, vibration and screen alerts, failure warnings, works offline | L1, L4 | UI | Ric | 31 Dec |
 | 10 | Remember people, and notice new ones | L2 | | acmrsu | 1 Jan |
 | 11 | Trial runner: AI and simple alarms on the same clips, results saved as a table | L5, L8 | | Romeo-04 | 1 Jan |
-| 12 | Extra: the site on an Android phone with rear camera and vibration | L9 | UI | Romeo-04 | only in the buffer, if all else is done |
+| 12 | Extra: the site on an Android phone with rear camera and vibration | L9 | UI | Romeo-04 | 1 Jan, only if all else is done by then. Otherwise not built |
 
 **Three versions for the judges:** V1 = simple alarms (L0-L1). V2 = vision (L2-L5). V3 = vision and sound (L6-L11).
 
@@ -118,8 +118,8 @@ no. There's no login, server, database, payment or secret. Camera, microphone an
 | When | What |
 |---|---|
 | Week 1: 22-28 Dec | Site online, rules, finder, animal namer trained, interviews, test plan |
-| Week 2: 29 Dec-4 Jan | Sound, people, 3D animals, alerts. **No new features after 1 Jan.** Trials 2-3 Jan, documents done 4 Jan |
-| Buffer: 5-9 Jan | No planned work. Only for late tickets, serious faults and handing in |
+| Week 2: 29 Dec-4 Jan | Sound, people, 3D animals, alerts. **No new features after 1 Jan, with no exceptions.** Trials 2-3 Jan, documents done 4 Jan |
+| Buffer: 5-9 Jan | No planned work and no new features. Only for serious faults, late tests or documents, and handing in |
 
 ## Team areas
 
