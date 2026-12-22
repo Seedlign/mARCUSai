@@ -13,7 +13,7 @@
       <div id="tag" class="tag" hidden></div>
       <header>
         <h1>The clip that watches your back</h1>
-        <p>Warns hikers about what they can't see behind them. Scripted mock-up: no AI is running yet.</p>
+        <p>Warns hikers about what they can't see behind them. This 3D scene is scripted. <a href="#live">Try the real AI on a video</a></p>
       </header>
       <div class="views" role="group" aria-label="Camera view">
         <button data-view="follow" aria-pressed="true">Trail</button>
@@ -47,7 +47,35 @@
         </div>
       </div>
     </section>
+    <section class="live" id="live" aria-labelledby="live-title">
+      <div class="screen">
+        <p class="empty">Pick a video to see what the AI finds.</p>
+        <div class="frame">
+          <div id="live-video"></div>
+          <canvas id="live-frozen" hidden></canvas>
+          <div id="live-boxes" aria-hidden="true"></div>
+        </div>
+      </div>
+      <div class="about">
+        <h2 id="live-title">Real AI on real video</h2>
+        <p>A ready-made model finds people and animals. It can't name the animal yet, and it doesn't move the 3D hiker yet. The video stays on this device.</p>
+        <div class="group" role="group" aria-label="Video to look at">
+          <button data-source="macaque" aria-pressed="false">Monkey clip</button>
+          <button data-source="file" aria-pressed="false">Your own video</button>
+          <button data-source="webcam" aria-pressed="false">Webcam</button>
+          <button id="live-stop" hidden>Stop</button>
+          <input id="live-file" type="file" accept="video/*" hidden />
+        </div>
+        <div class="result">
+          <strong id="live-says" aria-live="polite">Not started</strong>
+          <progress id="live-progress" max="1" value="0" aria-label="Loading the AI" hidden></progress>
+          <span id="live-pace"></span>
+        </div>
+        <p class="credit">Finder: <a href="https://github.com/microsoft/MegaDetector">MegaDetector V6</a> by Microsoft AI for Good Lab, MIT licence. Monkey clip: <a href="https://commons.wikimedia.org/wiki/File:Crab_eating_macaque_walking.webm">Bruce Cowan</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p>
+      </div>
+    </section>
   </main>
   <script type="module" src="/src/main.ts"></script>
+  <script type="module" src="/src/live/live.ts"></script>
 </body>
 </html>
