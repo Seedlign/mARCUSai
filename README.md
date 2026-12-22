@@ -6,7 +6,7 @@ We're building the simulation website first. **Finished by 4 January 2027.**
 
 - **What we're building:** [PRD](docs/prd/PRD-marcus.md)
 - **Why we chose this design:** [decision records](docs/adr)
-- **See the idea:** open the [website](https://seedlign.github.io/mARCUSai/). The 3D scene is scripted. Below it, a real AI finds people and animals in a video. The code is in [site](site), and it updates when `main` changes.
+- **See the idea:** open the [website](https://seedlign.github.io/mARCUSai/). Pick a real video, and a real AI finds people and animals in it while the 3D hiker acts out the result. The other situations are scripted. The code is in [site](site), and it updates when `main` changes.
 - **Whose work we use:** [credits and licences](docs/credits.md)
 
 ## Working on a ticket

@@ -23,11 +23,12 @@ docs/adr/                why it is designed this way
 docs/workflow.md         how we work
 docs/credits.md          source and licence of every model, clip and sound
 site/src/events.ts       the scripted situations and their wording
-site/src/main.ts          the page: situations, wrist screen, what the hiker is told
-site/src/stage/          the 3D scene, its camera and movement. show(alert) buzzes it
+site/src/main.ts         the page: situations, wrist screen, what the hiker is told
+site/src/alert.ts        what an alert is. The rules will make them
+site/src/stage/          the 3D scene. show(sightings, alert) acts out a real video, play(event) a scripted story
 site/src/world.ts        forest, people, animals and the clip
-site/src/vision/         the finder: people and animals in a video frame
-site/src/live/           clip or webcam on the page, with the finder's boxes
+site/src/vision/         the finder: people and animals in a video frame, and which side and how near
+site/src/live/           runs the finder on a clip or webcam and tells the page what it saw
 ```
 
 `rules` uses no AI, and must work without the site or the 3D scene.
