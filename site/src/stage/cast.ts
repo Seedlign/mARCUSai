@@ -1,9 +1,12 @@
 import { isWeak, type Sighting } from '../vision/boxes.ts'
+import type { Group } from '../vision/names.ts'
 import { offsetOf, sizeOf } from '../vision/place.ts'
 
 /** A body in the 3D scene that stands for something the finder sees. x: left -, right +. z: behind the hiker +. */
 export interface Part {
   kind: Sighting['kind']
+  /** Which animal, if it could be named. */
+  group?: Group
   on: boolean
   x: number
   z: number
@@ -38,7 +41,7 @@ export class Cast {
         const role = free.reduce((a, b) => (gap(b) < gap(a) ? b : a))
         free.splice(free.indexOf(role), 1)
         if (!role.on) Object.assign(role, spot)
-        Object.assign(role, { on: true, missed: 0, goalX: spot.x, goalZ: spot.z })
+        Object.assign(role, { on: true, group: s.named?.group, missed: 0, goalX: spot.x, goalZ: spot.z })
       }
       for (const r of free) if (++r.missed >= LOOKS_TO_LEAVE) r.on = false
     }

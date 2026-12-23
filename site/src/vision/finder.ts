@@ -1,5 +1,5 @@
 import { fit, type Sighting } from './boxes'
-import type { Chip, Reply } from './finder.worker'
+import type { Ask, Chip, Reply } from './finder.worker'
 
 export interface Look {
   sightings: Sighting[]
@@ -24,11 +24,14 @@ export function openFinder(onProgress: (part: number) => void): Promise<Finder> 
       else if (data.type === type) resolve(data as Extract<Reply, { type: T }>)
     }
   })
+  let watching: HTMLVideoElement | undefined
   async function lookNow(video: HTMLVideoElement): Promise<Look> {
     const { w, h } = fit(video.videoWidth, video.videoHeight)
     const frame = await createImageBitmap(video, { resizeWidth: w, resizeHeight: h, resizeQuality: 'medium' })
     const seen = answer('seen')
-    worker.postMessage(frame, [frame])
+    // Every video has its own element.
+    worker.postMessage({ frame, fresh: video !== watching } satisfies Ask, [frame])
+    watching = video
     return seen
   }
   // One look at a time, so an answer always belongs to the video that asked.

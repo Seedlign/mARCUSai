@@ -21,13 +21,14 @@ Tests use Node's own test runner, so there is nothing extra to install. A test i
 docs/prd/PRD-marcus.md   what we build, how it behaves, the module interfaces
 docs/adr/                why it is designed this way
 docs/workflow.md         how we work
+docs/namer.md            the file format our own animal model must have
 docs/credits.md          source and licence of every model, clip and sound
 site/src/events.ts       the scripted situations and their wording
 site/src/main.ts         the page: situations, wrist screen, what the hiker is told
 site/src/alert.ts        what an alert is. The rules will make them
 site/src/stage/          the 3D scene. show(sightings, alert) acts out a real video, play(event) a scripted story
 site/src/world.ts        forest, people, animals and the clip
-site/src/vision/         the finder: people and animals in a video frame, and which side and how near
+site/src/vision/         the finder: people and animals in a video frame, which side and how near. The namer: which animal
 site/src/live/           runs the finder on a clip or webcam and tells the page what it saw
 ```
 
