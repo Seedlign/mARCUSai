@@ -41,3 +41,10 @@ test('says why it stays quiet', () => {
   assert.deepEqual(explain([seen('person'), seen('animal')], null, false), ['Maybe an animal. It waits for a second look.', 'No buzz.'])
   assert.equal(explain([], null, false)[0], 'Nothing to tell.')
 })
+
+test('rustling makes it look harder, and it says so', () => {
+  const rustle = [{ kind: 'rustle' as const, sure: 0.6 }]
+  assert.deepEqual(explain([], null, false, rustle), ['Rustling. It could be the wind, so it looks harder for 5 seconds.', 'No buzz.'])
+  assert.equal(explain([seen('animal')], null, false, rustle)[0], 'Maybe an animal. It waits for a second look.')
+  assert.equal(explain([], null, false, [{ kind: 'rustle', sure: 0.3 }])[0], 'Nothing to tell.')
+})

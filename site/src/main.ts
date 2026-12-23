@@ -95,8 +95,8 @@ function tell(e: TrailEvent, beat: Beat) {
   }
 }
 
-/** The live view has no sound yet (#15), so it never says "Listening". */
-const WATCHING = ['Watching', 'No alerts right now']
+/** Only says that it listens when it really does. */
+const quiet = (listening: boolean) => [listening ? 'Watching and listening' : 'Watching', 'No alerts right now']
 /** How long an alert counts as new in the words on the page. */
 const NEW_MS = 3000
 let rules = new Rules()
@@ -110,26 +110,26 @@ openLive({
     versus.hidden = true
     rules = new Rules()
     given = null
-    showDevice(null, WATCHING)
+    showDevice(null, quiet(false))
     write(['Loading the AI. The first time is a big download.'], 0)
     $('.stage').scrollIntoView({ block: 'nearest' })
   },
-  saw(list) {
+  saw(list, { heard, listening }) {
     const now = performance.now()
-    const alert = rules.decide(list.map(toSeen), [], now)
+    const alert = rules.decide(list.map(toSeen), heard, now)
     const known = rules.still(now)
     if (alert) {
       given = { alert, at: now }
       vibrate(alert)
       // The words come once a second, but never later than the buzz.
-      this.said(summary(list), list)
+      this.said(summary(list, heard ?? []), list, heard ?? [])
     } else if (!known) given = null
     show(list, given?.alert ?? null)
-    showDevice(known, WATCHING)
+    showDevice(known, quiet(listening))
   },
-  said(words, list) {
+  said(words, list, heard) {
     const now = performance.now()
-    write([words, ...explain(list, given && now - given.at < NEW_MS ? given.alert : null, !!rules.still(now))], 2)
+    write([words, ...explain(list, given && now - given.at < NEW_MS ? given.alert : null, !!rules.still(now), heard)], 2)
   },
   ended() {
     clear()
