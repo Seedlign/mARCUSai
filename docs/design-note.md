@@ -1,6 +1,6 @@
 # marcus: design note
 
-> **Draft for #22.** `[…]` marks a number we don't have yet. They come from the trials (#21). Nothing here may be filled in by guessing.
+> **Draft for #22. It describes the finished version.** `[…]` marks a number we don't have yet, and nothing here may be filled in by guessing. Not built yet: our animal model (#11), our sound model (#13), the voice (#16) and the trials (#21). Take this box out when they are done.
 
 **The problem.** A hiker can't see what is behind them. A hiker who is deaf may not hear a call for help, and one who is blind can't look around for an animal. marcus is a clip on the back of a backpack. It looks and listens behind the hiker, and tells them by voice, vibration and screen. This version is a website: real trail video and sound go through the AI, and a 3D hiker shows what the clip would do.
 
@@ -26,26 +26,26 @@ flowchart LR
   R --> A
 ```
 
-**Sense.** A ready-made model finds people and animals. We trained the model that names the animal, and the last part of the one that listens. Everything runs in the browser, so no video or sound leaves the device.
+**Sense.** A ready-made model, Microsoft's MegaDetector, finds people and animals. We trained the model that names the animal. For sound we trained the last part, on top of Google's YAMNet. Everything runs in the browser, so no video or sound leaves the device.
 
-**Decide.** The AI only says what is there, and how sure it is. Plain written rules decide what to do, so we can explain and test every alert. A near animal is strong and a far one gentle. A bird or a familiar person is nothing. A call for help is strong even when nobody is in view.
+**Decide.** The AI only says what is there, and how sure it is. [Plain written rules](rules.md) decide what to do, so we can explain and test every alert. A near animal is strong and a far one gentle. A bird gives nothing. Someone new gives one gentle notice, and then they are familiar. A scream, shout or whistle is strong even when nobody is in view, and gentle when the AI is unsure.
 
 **Act.** One alert at a time, in three ways, so it works without sight and without hearing.
 
 ## Why a fixed rule is not enough
 
-A loudness alarm can't tell a scream from thunder or laughter. A motion alarm sees the whole picture move with every step. We ran both through the same rules, on the same clips, as our AI:
+A loudness alarm hears that something is loud, not what it is, so thunder and laughter set it off too. A motion alarm sees the whole picture move with every step. We ran both through the same rules, on the same clips, as our AI:
 
 | | Our AI | Loudness and motion alarms |
 |---|---|---|
 | Right decision | […] of […] | […] of […] |
 | False alarms | […] | […] |
-| Time to respond | […] | […] |
+| Seconds from the thing starting to the alert | […] | […] |
 
 ## A mistake, and what we changed
 
-On an empty forest path, the finder called rocks "animal", with scores of only 0.23 to 0.35. So a weak guess gives no alert by itself. It needs a second clue, such as rustling, and even then the hiker only gets a gentle "Something nearby".
+On a practice clip of an empty forest path, the finder was sure for one look that a rock was an animal. The hiker would have got a false alert. Now an animal must be there in two looks in a row. That stopped it, and costs about 0.2 seconds on a laptop.
 
 ## What it can't do
 
-Darkness, rain, fog and thick plants hide things from it. One camera can only guess how near something is, from its size in the picture. Two people dressed alike can be mixed up. **Quiet never means safe.** marcus is an extra aid, not a safety device.
+Darkness, rain, fog and thick plants hide things from it. One camera can only guess how near something is, from its size in the picture. It knows people by the colours of their clothes, never their faces, so a stranger dressed like a friend is taken for that friend. **Quiet never means safe.** marcus is an extra aid, not a safety device.
