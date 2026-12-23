@@ -17,6 +17,11 @@ test('reads what a spreadsheet saves: quotes, commas inside, a hidden first mark
   assert.deepEqual(readPlan(text, files), [{ trial: 'A 1', clip: 'bear.mp4', sound: '', starts: 0, expected: 'nothing, or "gentle"' }])
 })
 
+test('spaces around a cell in quotes change nothing', () => {
+  assert.equal(plan('1, bear.mp4 ,,0, "strong, on the left" ')[0].expected, 'strong, on the left')
+  assert.throws(() => plan('1,bear.mp4,,0, "strong, on the left'), /Line 2.*quote/)
+})
+
 test('a quote in the middle of a cell is just a quote', () => {
   assert.equal(plan('1,bear.mp4,,0,the 5" one')[0].expected, 'the 5" one')
 })

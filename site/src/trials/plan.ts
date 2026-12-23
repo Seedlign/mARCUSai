@@ -19,7 +19,7 @@ const NEEDED = ['trial', 'expected'], OPTIONAL = ['clip', 'sound', 'starts']
 function toLines(text: string): string[][] {
   const lines: string[][] = [[]]
   // One cell and what ends it. Each match starts where the last one stopped, so nothing is skipped.
-  const next = /(?:"((?:[^"]|"")*)"|([^",\r\n][^,\r\n]*)?)(,|\r?\n|$)/y
+  const next = /(?:[ \t]*"((?:[^"]|"")*)"[ \t]*|(?![ \t]*")([^,\r\n]*))(,|\r?\n|$)/y
   const table = text.replace(/^\uFEFF/, '')
   for (;;) {
     const found = next.exec(table)

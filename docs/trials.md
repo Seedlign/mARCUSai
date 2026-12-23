@@ -11,7 +11,7 @@ Runs the same clips through our AI and the simple alarms, and saves a table. It 
 1. Put all test clips and sounds in one folder, with a plan called `trials.csv`. Keep the folder out of the repo.
 2. In `site/`, run `npm run dev`. Open the address it shows in Chrome on a laptop, with `/trials.html` at the end.
 3. Choose the folder, then press Run. A mistake in the plan shows before anything runs.
-4. Press "Save the table". If you press Run or Choose first, the page warns you once that the table isn't saved.
+4. Press "Save the table". If you press Run or Choose first, the page warns you first that the table isn't saved.
 
 The files stay in the browser. On our test laptop it takes about 3 times as long as the clips themselves.
 

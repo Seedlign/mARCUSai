@@ -17,6 +17,7 @@ let trials: Trial[] = []
 let rows: Record<string, string | number>[] = []
 /** The table on the screen is nowhere else yet. */
 let unsaved = false
+let warned = false
 let finder: Finder | null = null
 let listener: Listener | null = null
 
@@ -35,7 +36,8 @@ async function ready(): Promise<[Finder, Listener]> {
 /** A long run makes the table, so the first press only warns. */
 function mayDrop(): boolean {
   if (!unsaved) return true
-  unsaved = false
+  warned = !warned
+  if (!warned) return true
   says.textContent = 'The table is not saved. Save it, or press again to throw it away.'
   return false
 }
@@ -60,6 +62,7 @@ function show(cells: [name: string, words: string][]) {
 
 function clear() {
   rows = []
+  unsaved = false
   lines.replaceChildren()
   table.hidden = true
   save.hidden = true
@@ -145,5 +148,9 @@ save.onclick = () => {
   Object.assign(document.createElement('a'), { href: url, download: `results-${String(rows[0].started).slice(0, 19).replaceAll(':', '-')}.csv` }).click()
   setTimeout(() => URL.revokeObjectURL(url), 1000)
   unsaved = false
+  warned = false
   says.textContent = 'Saved with your downloads.'
 }
+
+// The browser asks first when the page is closed with a table that is nowhere else.
+addEventListener('beforeunload', (e) => { if (unsaved) e.preventDefault() })
