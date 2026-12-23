@@ -36,7 +36,7 @@ The PRD doesn't answer these. Each one is a named number or a short line in the 
 | Two things at once? | Strong before gentle. Then call, animal, failure, person, "something nearby" |
 | How close together? | 3 seconds apart, unless the next one is stronger. It waits up to 5 seconds, then it's dropped. A notice about someone new waits for as long as someone is in view, because it comes only once |
 | Only rustling, nothing seen? | Nothing. It could be the wind |
-| It had a name, and now it's just "animal"? | The same animal, so nothing new, also when the name comes back. The price: another animal that comes while the first is still around may not be told |
+| It had a name, and now it's just "animal"? | The same animal, so nothing new, also when the name comes back. The price: another animal may not be told while a near one without a name is around, even if the first has left |
 | Someone who may be new or familiar? | Nothing, until it's sure. `docs/people.md` explains how it tells |
 
 ## How to use it
