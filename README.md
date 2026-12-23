@@ -6,7 +6,7 @@ We're building the simulation website first. **Finished by 4 January 2027.**
 
 - **What we're building:** [PRD](docs/prd/PRD-marcus.md)
 - **Why we chose this design:** [decision records](docs/adr)
-- **See the idea:** the scripted 3D mock-up in [prototype](prototype). No AI is running in it yet.
+- **See the idea:** open the [scripted 3D mock-up](https://seedlign.github.io/mARCUSai/). No AI is running in it yet. Its code is in [site](site), and it updates when `main` changes.
 
 ## Working on a ticket
 
