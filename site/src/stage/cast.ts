@@ -11,10 +11,13 @@ export interface Part {
   x: number
   z: number
 }
-interface Role extends Part { goalX: number; goalZ: number; missed: number }
+interface Role extends Part { goalX: number; goalZ: number; seenAt: number }
 
 const BODIES = 4 // of each kind, so a crowd stays readable
-const LOOKS_TO_LEAVE = 3 // the finder often misses someone for a look or two
+/** The finder often misses someone for a look or two. In milliseconds, because a slow device takes long for one look. */
+const LEAVES_AFTER = 1000
+/** Further than this, in metres of the scene, it's someone else and not one body that slides across. */
+const SAME = 1.5
 // Chosen so everyone stays in view of the scene's camera, on a laptop and on a phone.
 const NEAREST = 1.7, FARTHEST = 4.4, SPREAD = 0.6
 
@@ -27,23 +30,27 @@ function spotOf({ box }: Sighting) {
 /** Decides which body plays which sighting, and keeps it from one look to the next. */
 export class Cast {
   private roles: Role[] = (['person', 'animal'] as const).flatMap((kind) =>
-    Array.from({ length: BODIES }, () => ({ kind, on: false, x: 0, z: 0, goalX: 0, goalZ: 0, missed: 0 })))
+    Array.from({ length: BODIES }, () => ({ kind, on: false, x: 0, z: 0, goalX: 0, goalZ: 0, seenAt: 0 })))
   get parts(): readonly Part[] { return this.roles }
 
-  see(list: Sighting[]) {
+  /** Give it every look, and when that was in milliseconds. */
+  see(list: Sighting[], now: number) {
     for (const kind of ['person', 'animal'] as const) {
       const free = this.roles.filter((r) => r.kind === kind)
       const seen = list.filter((s) => s.kind === kind && !isWeak(s)).sort((a, b) => sizeOf(b.box) - sizeOf(a.box)).slice(0, BODIES)
       for (const s of seen) {
         const spot = spotOf(s)
-        const gap = (r: Role) => (r.on ? Math.hypot(r.x - spot.x, r.z - spot.z) : Infinity)
-        // The closest body carries on as this one. A body that's off stage comes last.
+        // The closest body carries on as this one. If none is close, one that's off stage comes in.
+        const gap = (r: Role) => {
+          const away = Math.hypot(r.goalX - spot.x, r.goalZ - spot.z)
+          return !r.on ? SAME : away < SAME ? away : SAME + away
+        }
         const role = free.reduce((a, b) => (gap(b) < gap(a) ? b : a))
         free.splice(free.indexOf(role), 1)
-        if (!role.on) Object.assign(role, spot)
-        Object.assign(role, { on: true, group: s.named?.group, missed: 0, goalX: spot.x, goalZ: spot.z })
+        if (gap(role) >= SAME) Object.assign(role, spot)
+        Object.assign(role, { on: true, group: s.named?.group, seenAt: now, goalX: spot.x, goalZ: spot.z })
       }
-      for (const r of free) if (++r.missed >= LOOKS_TO_LEAVE) r.on = false
+      for (const r of free) if (now - r.seenAt >= LEAVES_AFTER) r.on = false
     }
   }
 

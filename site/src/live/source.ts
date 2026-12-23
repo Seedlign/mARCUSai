@@ -5,6 +5,8 @@ export interface Source {
   video: HTMLVideoElement
   /** Its sound, or why there is none. */
   sound(): Promise<Ear | string>
+  /** Calls back once, in words for the visitor, when the pictures stop for good. */
+  lost(tell: (why: string) => void): void
   close(): void
 }
 export type Open = () => Promise<Source>
@@ -18,19 +20,22 @@ export const clip = (from: string | File): Open => async () => {
   const video = element()
   const url = typeof from === 'string' ? from : URL.createObjectURL(from)
   const close = () => {
+    video.onerror = null
     video.removeAttribute('src')
     video.load()
     if (typeof from !== 'string') URL.revokeObjectURL(url)
   }
+  // A clip of our own comes over the internet, so that is what can go wrong with it.
+  const ours = typeof from === 'string'
   video.src = url
   try {
     await video.play()
     if (!video.videoWidth) throw new Error('no picture')
   } catch {
     close()
-    throw new SourceError("This browser can't play that video. Try an MP4 or WebM file.")
+    throw new SourceError(ours ? "The clip didn't load. Check the internet connection, then try again." : "This browser can't play that video. Try an MP4 or WebM file.")
   }
-  return { video, close, sound: () => earFor(video, from) }
+  return { video, close, sound: () => earFor(video, from), lost: (tell) => { video.onerror = () => tell("This video can't be read any further. Try another one.") } }
 }
 
 export const webcam: Open = async () => {
@@ -47,16 +52,25 @@ export const webcam: Open = async () => {
     throw new SourceError("The camera didn't start. Another app may be using it.")
   }
   const video = element()
+  const off = () => {
+    stream.getTracks().forEach((t) => t.stop())
+    video.srcObject = null
+  }
   video.srcObject = stream
-  await video.play()
+  try {
+    await video.play()
+  } catch {
+    off()
+    throw new SourceError("The camera didn't start. Another app may be using it.")
+  }
   const { ear, close } = microphone(stream)
   return {
     video,
-    sound: async () => ear,
+    sound: ear,
+    lost: (tell) => { stream.getVideoTracks()[0].onended = () => tell('The camera stopped. Start it again to go on.') },
     close() {
       close()
-      stream.getTracks().forEach((t) => t.stop())
-      video.srcObject = null
+      off()
     },
   }
 }

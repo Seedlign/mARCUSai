@@ -20,15 +20,17 @@ const WORDS_MS = 1000
 
 /** Told what happens, so the page can act it out. */
 export interface Watcher {
+  /** A video was chosen. It still has to open, and the AI to load. */
   started(): void
   /** After every look, with what was heard since the last one. */
   saw(list: Sighting[], sounds: Sounds): void
   /** The same in words, at most once a second. */
   said(words: string, heard: Heard[]): void
-  ended(): void
+  /** `failed` when something broke, and not because the visitor stopped it. */
+  ended(failed: boolean): void
 }
 export interface Sounds {
-  /** null when the microphone doesn't work. */
+  /** null when it can't hear although it should. */
   heard: Heard[] | null
   /** False while the sound AI loads, and for a video without sound. */
   listening: boolean
@@ -40,10 +42,16 @@ let listener: Promise<Listener> | null = null
 let source: Source | null = null
 /** Goes up on every start and stop, so an older run knows it is over. */
 let run = 0
+/** From choosing a video until it stops. */
+let running = false
 
 function loadFinder() {
   bar.hidden = false
-  finder ??= openFinder((part) => { bar.value = part }).catch((e) => { finder = null; throw e })
+  finder ??= openFinder((part) => { bar.value = part }).catch((e) => {
+    finder = null
+    console.error(e)
+    throw new SourceError("The AI didn't load. Check the internet connection, then try again.")
+  })
   return finder.finally(() => { bar.hidden = true })
 }
 
@@ -67,9 +75,10 @@ function freeze(frame: ImageBitmap | null) {
   frozen.getContext('2d')!.drawImage(frame, 0, 0)
 }
 
-export function stopLive(words = 'Video and sound stay on this device.') {
+export function stopLive(words = 'Video and sound stay on this device.', failed = false) {
   run++
-  const was = live.hasAttribute('data-on')
+  const was = running
+  running = false
   source?.close()
   source = null
   screen.replaceChildren()
@@ -81,43 +90,49 @@ export function stopLive(words = 'Video and sound stay on this device.') {
   bar.hidden = true
   pace.textContent = ''
   says.textContent = words
-  if (was) watcher.ended()
+  if (was) watcher.ended(failed)
 }
 
 async function start(open: Open, button: HTMLButtonElement) {
   stopLive(open === webcam ? 'Waiting for the camera and microphone' : 'Opening the video')
   const mine = run
+  running = true
+  watcher.started()
   const over = () => mine !== run
   button.setAttribute('aria-pressed', 'true')
   stop.hidden = false
+  let eyes: Finder | undefined
   try {
     const opened = await open()
     if (over()) return opened.close()
     source = opened
+    opened.lost((why) => { if (!over()) stopLive(why, true) })
     screen.replaceChildren(opened.video)
     live.style.setProperty('--shape', String(opened.video.videoWidth / opened.video.videoHeight))
     live.toggleAttribute('data-on', true)
-    watcher.started()
     says.textContent = 'Loading the AI'
-    const eyes = await loadFinder()
+    eyes = await loadFinder()
     if (over()) return
     says.textContent = 'Looking at the video'
     const sounds: Sounds & { note: string } = { heard: [], listening: false, note: '' }
     hear(opened, sounds, over)
     await watch(eyes, opened.video, sounds, over)
   } catch (e) {
+    // Start again with a fresh finder next time, also when this run is already over.
+    if (eyes?.broken) {
+      eyes.close()
+      finder = null
+    }
     if (over()) return
-    if (e instanceof SourceError) return stopLive(e.message)
+    if (e instanceof SourceError) return stopLive(e.message, true)
     console.error(e)
-    // Start again with a fresh finder next time.
-    finder?.then((f) => f.close(), () => {})
-    finder = null
-    stopLive('The AI stopped working. Pick a video to try again.')
+    stopLive(eyes?.broken ? 'The AI stopped working. Pick a video to try again.' : "This video can't be read any further. Try another one.", true)
   }
 }
 
 /** Listens next to the looking, never in its way. Without sound the looking goes on. */
 async function hear(from: Source, sounds: Sounds & { note: string }, over: () => boolean) {
+  let ears: Listener | undefined
   try {
     sounds.note = 'Getting ready to listen'
     const ear = await from.sound()
@@ -126,7 +141,7 @@ async function hear(from: Source, sounds: Sounds & { note: string }, over: () =>
       sounds.note = ear
       return
     }
-    const ears = await (listener ??= openListener())
+    ears = await (listener ??= openListener().catch((e) => { listener = null; throw e }))
     for (; !over(); await new Promise((r) => setTimeout(r, EVERY_MS))) {
       if (document.hidden) continue
       const sound = ear()
@@ -136,11 +151,14 @@ async function hear(from: Source, sounds: Sounds & { note: string }, over: () =>
       sounds.heard = heard && [...(sounds.heard ?? []), ...heard]
     }
   } catch (e) {
+    if (ears?.broken) {
+      ears.close()
+      listener = null
+    }
     if (over()) return
     console.error(e)
-    listener?.then((l) => l.close(), () => {})
-    listener = null
-    Object.assign(sounds, { heard: [], listening: false, note: "The sound AI didn't work, so it only looks" })
+    // The hiker is told, because it should be listening now.
+    Object.assign(sounds, { heard: null, listening: false, note: "The sound AI didn't work, so it only looks" })
   }
 }
 

@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Trail clip mock-up</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='12' fill='%23e23a1c'/%3E%3Cpath d='M24 9v29M11 26l13 13 13-13' fill='none' stroke='white' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <title>The clip that watches your back</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='12' fill='%23d63417'/%3E%3Cpath d='M24 9v29M11 26l13 13 13-13' fill='none' stroke='white' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
 </head>
 <body>
   <main>
@@ -26,11 +26,12 @@
         <div class="face">
           <div class="status"><i id="light"></i><span id="status">Working</span></div>
           <svg id="arrow" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 6v34M10 26l14 14 14-14" /></svg>
-          <strong id="message" aria-live="polite">Listening</strong>
+          <strong id="message">Listening</strong>
           <span id="detail">Nothing to report</span>
         </div>
         <div class="motor" id="motor-r"><span>Right</span></div>
       </div>
+      <p id="says" class="unseen" aria-live="assertive"></p>
       <figure class="live" id="live">
         <div class="screen">
           <div class="frame">
@@ -39,7 +40,7 @@
             <div id="live-boxes" aria-hidden="true"></div>
           </div>
         </div>
-        <figcaption>Real video, real AI</figcaption>
+        <figcaption>Real video, real AI <span>The 3D scene only acts it out. Distances are rough.</span></figcaption>
       </figure>
     </section>
     <section class="deck">

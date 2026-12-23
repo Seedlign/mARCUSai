@@ -28,7 +28,7 @@ export interface Heard {
 // Starting values. Change them on practice clips only, and never after the trials start.
 /** From here on we believe it. Below it, a call is "possible" and an animal needs rustling as well. */
 export const SURE = 0.5
-export const NEW_PERSON = 'New person behind', NEW_PEOPLE = 'New people behind'
+const NEW_PERSON = 'New person behind', NEW_PEOPLE = 'New people behind'
 /** Whether an alert is about someone new. They get one notice, so nothing about them comes a second time. */
 export const isAboutPeople = ({ message }: Alert) => message === NEW_PERSON || message === NEW_PEOPLE
 /** All in milliseconds. */
