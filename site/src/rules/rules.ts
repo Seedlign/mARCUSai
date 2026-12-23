@@ -19,7 +19,7 @@ export interface Heard {
   kind: 'distress' | 'rustle' | 'other'
   /** 0 to 1. */
   sure: number
-  /** Only when the sound has two channels. */
+  /** Only when the sound has two channels. 0 is as loud on both sides, so it could be ahead or behind. */
   side?: -1 | 0 | 1
 }
 
@@ -39,7 +39,7 @@ const TOO_OLD = 5000
 const STRENGTH = { gentle: 1, strong: 2 }
 /** When two alerts are equally strong, the first in this list wins. */
 const ORDER = ['call', 'animal', 'broken', 'person', 'nearby'] as const
-const SIDES = { '-1': 'Left', '0': 'Straight behind', '1': 'Right' }
+const SIDES = { '-1': 'Left', '1': 'Right' }
 
 interface Situation {
   what: (typeof ORDER)[number]
@@ -83,14 +83,14 @@ export class Rules {
       this.note('call', 'call', {
         level: strong ? 'strong' : 'gentle', side: side ?? 0,
         message: strong ? 'Call for help' : 'Possible call for help',
-        detail: (side === undefined ? 'Nearby' : SIDES[side]) + who,
+        detail: (side === undefined ? 'Nearby' : side ? SIDES[side] : 'Ahead or behind') + who,
       }, now)
     }
   }
 
   private look(seen: Seen[], now: number) {
     for (const { kind, sure, side, near, name, met } of seen) {
-      const detail = `${SIDES[side]}, ${near ? 'close' : 'far'}`
+      const detail = side ? `${SIDES[side]}, ${near ? 'close' : 'far'}` : near ? 'Close' : 'Far'
       if (kind === 'person') {
         if (met !== 'new') continue
         this.going.delete('person') // Someone new gets a notice, even just after another one.
@@ -100,7 +100,7 @@ export class Rules {
         const called = name ?? 'animal'
         this.note(called, 'animal', { level: near ? 'strong' : 'gentle', side, message: `${called[0].toUpperCase()}${called.slice(1)} behind`, detail }, now)
       } else if (now - this.rustledAt <= CLUE_LASTS) {
-        this.note('nearby', 'nearby', { level: 'gentle', side, message: 'Something nearby', detail: SIDES[side] }, now)
+        this.note('nearby', 'nearby', { level: 'gentle', side, message: 'Something nearby', detail: side ? SIDES[side] : 'Straight behind' }, now)
       }
     }
   }
