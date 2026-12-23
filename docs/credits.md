@@ -10,6 +10,12 @@ Every photo set, clip, sound and model that comes from someone else. Add a row i
 | Crab-eating macaque walking | `site/src/clips/macaque.webm`, unchanged | Bruce Cowan | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Crab_eating_macaque_walking.webm | Sample clip on the site. Never for training, and not a test clip |
 | Walking along Rokuwatari Path, Osaka | One frame of it is in `docs/screenshots/hear-call-laptop.png` and `hear-call-phone.png` | Shironsilentpond | CC BY 4.0 | https://commons.wikimedia.org/wiki/File:Walking_along_Rokuwatari_Path_at_the_foot_of_Mt_Nijozan_Osaka_Japan_June2025.webm | Practice only, with a whistle we made ourselves on top. The clip itself is not in the repo |
 | Pro dog walker, Tokyo | Not in the repo. The numbers in `docs/people.md` come from it | Nesnad | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Pro_dog_walker_-_Tokyo_-_2024_Nov_1.webm | Practice only. It shows real people, so we never publish pictures of it |
+| Whistle | Not in the repo. The table in `docs/listener.md` comes from it | Ruan123 | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Whistle.ogg | Practice only |
+| Three screams: Scream-c, Scream-d and Scream-e | Not in the repo. The table in `docs/listener.md` comes from them | Raspberry Pi Foundation, Andy Oakley | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Scream-c.wav, https://commons.wikimedia.org/wiki/File:Scream-d.wav, https://commons.wikimedia.org/wiki/File:Scream-e.wav | Practice only |
+| Laughing crowd | Not in the repo. The table in `docs/listener.md` comes from it | lonemonk on freesound.org | CC BY 3.0 | https://commons.wikimedia.org/wiki/File:72844_lonemonk_approx-800-laughter-and-clapter-1.wav | Practice only |
+| Thunder | Not in the repo. The table in `docs/listener.md` comes from it | Bidgee | CC BY 3.0 | https://commons.wikimedia.org/wiki/File:Thunder.ogg | Practice only |
+| Thunder 01 | Not in the repo. The table in `docs/listener.md` comes from it | Amuzujoe | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Thunder_01.ogg | Practice only |
+| Shaking leaves, and walking through leaves | Not in the repo. The table in `docs/listener.md` comes from them | Gravity Sound | CC BY 4.0 | <https://commons.wikimedia.org/wiki/File:Shaking_leaves_(Gravity_Sound).wav>, <https://commons.wikimedia.org/wiki/File:Walking_through_leaves_(Gravity_Sound).wav> | Practice only |
 
 ## The finder's licence
 
