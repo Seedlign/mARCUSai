@@ -4,7 +4,7 @@ import './style.css'
 import type { Alert } from './alert'
 import { Company } from './company/company'
 import { EVENTS, alertOf, type TrailEvent } from './events'
-import { explain, toSeen } from './live/decide'
+import { Holder, explain, spoken, toSeen, type Now } from './live/decide'
 import { openLive, stopLive } from './live/live'
 import { summary } from './live/words'
 import { Rules, type Seen } from './rules/rules'
@@ -38,7 +38,7 @@ function look(v: View, now?: boolean) {
 }
 views.forEach((b) => { b.onclick = () => look(b.dataset.view as View) })
 
-const wrist = $('#wrist'), message = $('#message'), detail = $('#detail'), status = $('#status'), arrow = $('#arrow')
+const wrist = $('#wrist'), message = $('#message'), detail = $('#detail'), status = $('#status'), arrow = $('#arrow'), says = $('#says')
 const stepEls = ['sense', 'decide', 'act'].map((s) => $(`[data-step="${s}"]`))
 const loud = $('#loud'), motion = $('#motion'), versus = $('#versus')
 
@@ -49,22 +49,40 @@ function press(id: string | null) {
 function start(e: TrailEvent) {
   stopLive()
   press(e.id)
-  showDevice(null)
+  showDevice(READY)
   versus.hidden = false
   play(e, (beat) => tell(e, beat))
+  toStage()
 }
 
-function showDevice(a: Alert | null, quiet = ['Listening', 'Nothing to report']) {
-  wrist.dataset.level = a?.level ?? 'none'
-  const words = a ? [a.message, a.detail] : quiet
-  // Writing the same words again could make a screen reader say them again.
-  if (message.textContent !== words[0]) message.textContent = words[0]
+/** On a phone the buttons are below the scene, and the scene stands still while nobody can see it. */
+const toStage = () => $('.stage').scrollIntoView({ block: 'nearest' })
+
+/** What is on the wrist when there is no alert. `light` is off while the clip does nothing. */
+interface Idle { status: string; words: [string, string]; light: 'on' | 'off' | 'fault' }
+const READY: Idle = { status: 'Working', words: ['Listening', 'Nothing to report'], light: 'on' }
+const WAITING: Idle = { status: 'Getting ready', words: ['Please wait', 'It gives no alerts yet'], light: 'off' }
+const OFF: Idle = { status: 'Off', words: ['Not watching', 'It gives no alerts'], light: 'off' }
+const FAILED: Idle = { status: 'Not working', words: ['Not watching', 'It gives no alerts'], light: 'fault' }
+/** Only says that it listens when it really does. */
+const watching = (listening: boolean): Idle => ({ status: 'Working', words: [listening ? 'Watching and listening' : 'Watching', 'No alerts right now'], light: 'on' })
+
+/** The last alert a screen reader got. */
+let saidLast: Alert | null = null
+function showDevice(idle: Idle, { buzz, shown }: Now = { buzz: null, shown: null }) {
+  wrist.dataset.level = shown?.level ?? 'none'
+  const words = shown ? [shown.message, shown.detail] : idle.words
+  message.textContent = words[0]
   detail.textContent = words[1]
-  status.textContent = a?.blocked ? 'Camera blocked' : 'Working'
-  wrist.toggleAttribute('data-fault', !!a?.blocked)
-  arrow.toggleAttribute('data-show', !!a && !a.blocked)
+  status.textContent = !shown ? idle.status : shown.blocked ? 'Check the clip' : shown.level === 'strong' ? 'Strong alert' : 'Gentle alert'
+  wrist.dataset.light = shown ? 'on' : idle.light
+  arrow.toggleAttribute('data-show', !!shown && !shown.unplaced)
   // Point behind the wearer, leaning to the side the event came from.
-  arrow.style.transform = `rotate(${-(a?.side ?? 0) * 45}deg)`
+  arrow.style.transform = `rotate(${-(shown?.side ?? 0) * 45}deg)`
+  // A screen reader says each alert once, in one piece. A new element each time, so it also says two that sound the same.
+  if (buzz === saidLast) return
+  saidLast = buzz
+  says.replaceChildren(...(buzz ? [Object.assign(document.createElement('span'), { textContent: spoken(buzz) })] : []))
 }
 
 /** A real buzz, when opened on an Android phone. */
@@ -89,24 +107,20 @@ function tell(e: TrailEvent, beat: Beat) {
     motion.dataset.ok = 'neutral'
   }
   if (beat === 2) {
-    const alert = alertOf(e)
-    show([], alert)
-    showDevice(alert)
+    const alert = alertOf(e), given = { buzz: alert, shown: alert }
+    show([], given)
+    showDevice(READY, given)
     if (alert) vibrate(alert)
   }
 }
 
-/** Only says that it listens when it really does. */
-const quiet = (listening: boolean) => [listening ? 'Watching and listening' : 'Watching', 'No alerts right now']
-/** How long an alert counts as new in the words on the page. */
-const NEW_MS = 3000
 let rules = new Rules()
 /** Everyone met in this video. Forgotten when it ends. */
 let company = new Company()
-/** The last look, for the words. */
+let holder = new Holder()
+/** The last look and what the hiker got, for the words. */
 let seen: Seen[] = []
-/** The last alert the rules gave, while it still matters. */
-let given: { alert: Alert; at: number } | null = null
+let current: Now = { buzz: null, shown: null }
 
 openLive({
   started() {
@@ -114,37 +128,35 @@ openLive({
     press(null)
     versus.hidden = true
     rules = new Rules()
-    given = null
-    seen = []
-    showDevice(null, quiet(false))
+    holder = new Holder()
+    showDevice(WAITING)
     write(['Loading the AI. The first time is a big download.'], 0)
-    $('.stage').scrollIntoView({ block: 'nearest' })
+    toStage()
   },
   saw(list, { heard, listening }) {
     const now = performance.now()
-    seen = toSeen(list, company, now)
-    const alert = rules.decide(seen, heard, now)
-    const known = rules.still(now)
-    if (alert) {
-      given = { alert, at: now }
-      vibrate(alert)
-      // The words come once a second, but never later than the buzz.
-      this.said(summary(list, heard ?? []), heard ?? [])
-    } else if (!known) given = null
-    show(list, given?.alert ?? null)
-    showDevice(known, quiet(listening))
+    seen = list ? toSeen(list, company, now) : []
+    const alert = rules.decide(list && seen, heard, now)
+    current = holder.now(alert, rules.still(now), now)
+    show(list ?? [], current)
+    showDevice(watching(listening), current)
+    if (!alert) return
+    vibrate(alert)
+    // The words come once a second, but never later than the buzz.
+    this.said(summary(list, heard ?? []), heard ?? [])
   },
   said(words, heard) {
-    const now = performance.now()
-    write([words, ...explain(seen, given && now - given.at < NEW_MS ? given.alert : null, rules.still(now), heard)], 2)
+    write([words, ...explain(seen, current, heard)], 2)
   },
-  ended() {
+  ended(failed) {
     company = new Company()
     clear()
-    showDevice(null)
+    showDevice(failed ? FAILED : OFF)
     write(['Pick a real video or a situation.'], 0)
   },
 })
+// Lets go of the camera and microphone, also when the browser keeps the page to come back to.
+addEventListener('pagehide', () => stopLive())
 
 // Links such as ?event=boar&at=4&view=rear open a fixed moment.
 const query = new URLSearchParams(location.search)

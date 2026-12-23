@@ -49,6 +49,12 @@ test('one odd look is not a new person', () => {
   assert.deepEqual(looks(company, [BEN], 9000), [[undefined], [undefined], ['new']])
 })
 
+test('looks on a slow device still count together, with up to six seconds between them', () => {
+  const met = (gap: number) => { const company = new Company(); return [0, 1, 2].map((i) => company.meet([ANA], i * gap)[0]).at(-1) }
+  assert.equal(met(6000), 'new')
+  assert.equal(met(6001), undefined)
+})
+
 test('clothes that are neither the same nor clearly others give no answer', () => {
   const company = new Company()
   looks(company, [ANA])

@@ -63,8 +63,25 @@ test('head out of the picture: the legs are not taken for a shirt', () => {
   assert.ok(apart(close, wears()) < 0.1)
 })
 
+test('someone close to the camera can still be told apart, also when their legs or their head are out of the picture', () => {
+  // Sitting at a laptop: a wide box, from the head to the bottom of the picture.
+  const seated = { x: 0.25, y: 0.15, w: 0.45, h: 1.5 }, tall = { x: 0.3, y: -0.2, w: 0.4, h: 1.6 }
+  const standing = { x: 0.2, y: -0.05, w: 0.6, h: 2 }
+  for (const whole of [seated, tall, standing]) {
+    const close = clothesOf(picture(whole), cut(whole))
+    assert.ok(close && !close.legs)
+    assert.ok(apart(close, wears()) < 0.15)
+    assert.ok(apart(close, clothesOf(picture(whole, { shirt: BLUE }), cut(whole))) > 0.8)
+    assert.ok(apart(close, clothesOf(picture(whole, { head: BLUE }), cut(whole))) < 0.15, 'the head hardly counts')
+  }
+})
+
+test('a third of a shirt is enough to compare', () => {
+  const whole = { x: 0.3, y: 0.7, w: 0.3, h: 0.81 }, bit = clothesOf(picture(whole), cut(whole))
+  assert.ok(apart(bit, wears()) < 0.05)
+})
+
 test('too little to see gives nothing', () => {
-  assert.equal(clothesOf(picture(BOX), { x: 0.3, y: 0, w: 0.3, h: 1 }), undefined, 'head and feet both out of the picture')
   assert.equal(clothesOf(picture(BOX), { x: 0.3, y: 0.3, w: 0.05, h: 0.1 }), undefined, 'very far away')
   assert.equal(clothesOf(picture(BOX), { x: 0.3, y: 0.9, w: 0.3, h: 0.1 }), undefined, 'only a head')
 })

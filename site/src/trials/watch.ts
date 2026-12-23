@@ -15,7 +15,15 @@ const LOOKS_A_SECOND = 5
 const SMALL = 80
 
 /** What each one saw and heard, moment by moment, in the same pictures and the same sound. */
-export interface Watched { ai: Step[]; alarms: Step[]; msPerLook: number | null; note: string }
+export interface Watched {
+  ai: Step[]
+  alarms: Step[]
+  msPerLook: number | null
+  /** Things to know about this trial, for both. */
+  note: string
+  /** False when our AI could not name any animal. */
+  names: boolean
+}
 
 const small = new OffscreenCanvas(SMALL, SMALL).getContext('2d', { willReadFrequently: true })!
 
@@ -46,7 +54,7 @@ export async function watch(trial: Trial, files: Map<string, File>, eyes: Finder
 
     const ai: Step[] = [], alarms: Step[] = [], times: number[] = []
     const company = new Company()
-    let before: Uint8Array | undefined
+    let before: Uint8Array | undefined, names = true
     for (let i = 0; i / LOOKS_A_SECOND < seconds; i++) {
       const at = (i * 1000) / LOOKS_A_SECOND
       const end = (i * RATE) / LOOKS_A_SECOND
@@ -55,8 +63,9 @@ export async function watch(trial: Trial, files: Map<string, File>, eyes: Finder
       if (video) {
         await goTo(video, at / 1000)
         const began = performance.now()
-        const { sightings, frame } = await eyes.look(video)
+        const { sightings, frame, names: named } = await eyes.look(video)
         times.push(performance.now() - began)
+        names &&= named
         look.seen = toSeen(sightings, company, at)
         const now = toGrey(frame)
         frame.close()
@@ -66,8 +75,8 @@ export async function watch(trial: Trial, files: Map<string, File>, eyes: Finder
       ai.push(look)
       alarms.push(alarm)
     }
-    const note = !sound ? 'No sound in the clip' : video && sound[0].length / RATE > seconds + 1 ? 'The sound is longer than the clip, so its end was not used' : ''
-    return { ai, alarms, msPerLook: times.length ? Math.round(times.sort((a, b) => a - b)[times.length >> 1]) : null, note }
+    const note = !sound ? 'No sound it can read in the clip' : video && sound[0].length / RATE > seconds + 1 ? 'The sound is longer than the clip, so its end was not used' : ''
+    return { ai, alarms, msPerLook: times.length ? Math.round(times.sort((a, b) => a - b)[times.length >> 1]) : null, note, names }
   } finally {
     source?.close()
   }

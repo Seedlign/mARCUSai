@@ -5,8 +5,12 @@ export interface Source {
   video: HTMLVideoElement
   /** Its sound, or why there is none. */
   sound(): Promise<Ear | string>
+  /** Why there are no new pictures now, or null when all is fine. */
+  trouble(): Trouble | null
   close(): void
 }
+/** `why` is for the visitor. `broken` is the end. After `gone` it can still listen, and after `paused` the pictures may come back. */
+export interface Trouble { kind: 'broken' | 'gone' | 'paused'; why: string }
 export type Open = () => Promise<Source>
 
 /** A problem the visitor can do something about, in words they can read. */
@@ -22,15 +26,17 @@ export const clip = (from: string | File): Open => async () => {
     video.load()
     if (typeof from !== 'string') URL.revokeObjectURL(url)
   }
+  // A clip of our own comes over the internet, so that is what can go wrong with it.
+  const ours = typeof from === 'string'
   video.src = url
   try {
     await video.play()
     if (!video.videoWidth) throw new Error('no picture')
   } catch {
     close()
-    throw new SourceError("This browser can't play that video. Try an MP4 or WebM file.")
+    throw new SourceError(ours ? "The clip didn't load. Check the internet connection, then try again." : "This browser can't play that video. Try an MP4 or WebM file.")
   }
-  return { video, close, sound: () => earFor(video, from) }
+  return { video, close, sound: () => earFor(video, from), trouble: () => (video.error ? { kind: 'broken', why: "This video can't be read any further. Try another one." } : null) }
 }
 
 export const webcam: Open = async () => {
@@ -47,16 +53,26 @@ export const webcam: Open = async () => {
     throw new SourceError("The camera didn't start. Another app may be using it.")
   }
   const video = element()
+  const off = () => {
+    stream.getTracks().forEach((t) => t.stop())
+    video.srcObject = null
+  }
   video.srcObject = stream
-  await video.play()
-  const { ear, close } = microphone(stream)
+  try {
+    await video.play()
+  } catch {
+    off()
+    throw new SourceError("The camera didn't start. Another app may be using it.")
+  }
+  const { ear, close } = microphone(stream), [camera] = stream.getVideoTracks()
   return {
     video,
-    sound: async () => ear,
+    sound: ear,
+    trouble: () => camera.readyState === 'ended' ? { kind: 'gone', why: 'The camera stopped. Start it again to go on.' }
+      : camera.muted ? { kind: 'paused', why: 'The camera gives no pictures right now.' } : null,
     close() {
       close()
-      stream.getTracks().forEach((t) => t.stop())
-      video.srcObject = null
+      off()
     },
   }
 }

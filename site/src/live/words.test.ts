@@ -63,3 +63,8 @@ test('says what it hears before what it sees', () => {
 test('the same sound heard twice is said once, the surest', () => {
   assert.equal(summary([seen('person', 0.9)], [{ kind: 'distress', sure: 0.3 }, { kind: 'distress', sure: 0.8, side: 1 }]), 'Hears a call for help on your right. Person close behind')
 })
+
+test('without pictures it never says that it found nothing', () => {
+  assert.equal(summary(null), 'The camera gives no pictures')
+  assert.equal(summary(null, [{ kind: 'distress', sure: 0.9 }]), 'Hears a call for help. The camera gives no pictures')
+})

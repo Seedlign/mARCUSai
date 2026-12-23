@@ -7,8 +7,8 @@ const SAME = 0.5
 const OTHER = 0.55
 /** Someone counts as new after this many looks. One look can be blurred, or half behind someone else. */
 const LOOKS = 3
-/** Not seen for this long, in milliseconds, and the count starts again. */
-const WAIT = 3000
+/** Not seen for this long, in milliseconds, and the count starts again. A slow device needs almost 3 seconds for one look. */
+const WAIT = 6000
 /** How many different looks at one person it keeps: from the front, from the side, in the shade. */
 const SIDES = 8
 /** A look at someone it knows is worth keeping only if it differs this much from the others. */

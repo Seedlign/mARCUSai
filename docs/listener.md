@@ -11,7 +11,14 @@ Every 0.4 seconds the site takes the last 0.975 seconds of sound and gives it to
 - **Scores** for 521 kinds of sound, such as "Screaming" and "Rustling leaves".
 - **A summary**: 1024 numbers that describe the sound. Our own model learns from these.
 
-Until our own model is there, YAMNet's scores stand in. Shout, yell, scream and whistle count as a call for help, unless laughter, birds or thunder are more likely. The lists are in `site/src/hearing/sounds.ts`.
+Until our own model is there, YAMNet's scores stand in. Each kind of call is compared with the sounds it is mixed up with:
+
+| Call | Mixed up with |
+|---|---|
+| Shout, yell, scream | Laughter, thunder |
+| Whistle | Birds |
+
+If the other sound is more likely, it gives no alert. Only when the call itself scores 0.8 or more does it stay a "possible" call. The lists are in `site/src/hearing/sounds.ts`.
 
 **YAMNet hears kinds of sound, not words.** Someone who calmly says "help me" is just speech, and gives no alert.
 
@@ -58,9 +65,12 @@ With two channels, use their average. The site compares the two only to find the
 
 - The clip looks backwards, so the left channel of a recording is on the hiker's right.
 - A recording that holds the same channel twice, or an empty one, counts as one channel and gives no side.
+- **A live microphone gives no side yet.** Nobody has checked which side a device's microphones are on.
+- Some browsers can't give the microphone the way the site needs it. Firefox is one we expect this from. The site then says that it only looks.
 
 ## Checks so far
 
 - **Same answers as Google's model:** on our practice sounds the scores differ by 0.0005 at most, and the summary by 0.0023. `training/sound/yamnet_to_onnx.py` makes the file.
 - **Speed:** about 28 ms for each listen on a laptop, next to the looking. An Android phone is not measured yet.
-- **Not checked:** real screams, shouts, whistles, laughter, thunder and leaves. We only had a made-up whistle and a computer voice.
+- **Whistles are weak.** We made 11 whistles on a computer (steady, two tones, trilled), each with and without some noise. Only 2 of the 22 sounds gave a strong call and 2 a possible one. YAMNet called most of the others beeps or alarms. Real whistles may do better, so check those first. Our own model (#13) needs whistles in its training.
+- **Not checked:** real screams, shouts, whistles, laughter, thunder and leaves. We only had made-up whistles and a computer voice.

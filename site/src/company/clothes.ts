@@ -10,6 +10,8 @@ const TOP = [0.18, 0.48], LEGS = [0.52, 0.85]
 const MIDDLE = [0.25, 0.75]
 /** People are at least this many times as tall as they are wide. It tells how much of them is out of the picture. */
 const TALL = 2.7
+/** How much of the upper body must be in the picture. A shirt mostly looks the same all over. */
+const ENOUGH = 1 / 3
 /** Closer to the edge of the picture than this, the rest may be cut off. */
 const EDGE = 0.02
 /** Fewer dots than this say too little about colours. */
@@ -57,19 +59,20 @@ function colours({ data, width }: Picture, left: number, right: number, top: num
 /** The colours someone wears, or nothing when too little of them can be seen. */
 export function clothesOf(picture: Picture, { x, y, w, h }: Box): Clothes | undefined {
   const noHead = y < EDGE, noFeet = y + h > 1 - EDGE
-  if (noHead && noFeet) return
   const wide = w * picture.width, seen = h * picture.height
   const tall = noHead || noFeet ? Math.max(seen, wide * TALL) : seen
-  const start = noHead ? (y + h) * picture.height - tall : y * picture.height
+  // Close by, head and feet can both be out of the picture. Then most of what's missing is legs, and where they start is a guess.
+  const start = noHead && !noFeet ? (y + h) * picture.height - tall : y * picture.height
   const inside = (v: number) => Math.min(Math.max(Math.round(v), 0), picture.height)
   const [left, right] = MIDDLE.map((m) => Math.round(x * picture.width + m * wide))
-  const part = ([from, to]: number[]) => {
-    const top = start + from * tall, bottom = start + to * tall
-    // A part that is cut off would have other colours than the whole.
-    if (top < y * picture.height - 1 || bottom > (y + h) * picture.height + 1) return
+  const first = y * picture.height, last = (y + h) * picture.height
+  const part = ([from, to]: number[], enough: number) => {
+    const top = Math.max(start + from * tall, first), bottom = Math.min(start + to * tall, last)
+    // Half a pair of trousers can have other colours than the whole, with shoes or a long coat.
+    if (bottom - top < enough * (to - from) * tall - 1) return
     return colours(picture, left, right, inside(top), inside(bottom))
   }
-  const top = part(TOP), legs = part(LEGS)
+  const top = part(TOP, ENOUGH), legs = noHead && noFeet ? undefined : part(LEGS, 1)
   return top && { top, ...(legs && { legs }) }
 }
 

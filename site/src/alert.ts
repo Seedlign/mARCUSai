@@ -5,6 +5,11 @@ export interface Alert {
   side: -1 | 0 | 1
   message: string
   detail: string
+  /** Nobody knows where it is, so no arrow should point there. */
+  unplaced?: boolean
   /** The camera can't see. */
   blocked?: boolean
 }
+
+/** How long one alert buzzes and stays on the wrist as it was given. */
+export const BUZZ_MS = 3000

@@ -1,7 +1,8 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import type { Alert } from '../alert'
+import { BUZZ_MS, type Alert } from '../alert'
 import type { Actor, TrailEvent } from '../events'
+import type { Now } from '../live/decide'
 import type { Sighting } from '../vision/boxes'
 import { nameOf, type Group } from '../vision/names'
 import { Boar, Clip, Forest, HAZE, Junglefowl, Macaque, Person, Shade, plantGeometry } from '../world'
@@ -128,7 +129,7 @@ const cone = new THREE.Mesh(new THREE.CircleGeometry(6.4, 40, -Math.PI / 2 - FOV
 cone.position.set(0, 0.17, 0.45)
 scene.add(cone)
 
-const COLOR = { strong: 0xe23a1c, gentle: 0xf0a81e, none: 0x2f8f6a }
+const COLOR = { strong: 0xd63417, gentle: 0xf0a81e, none: 0x2f8f6a }
 const ring = new THREE.RingGeometry(0.955, 1, 72)
 const makeRings = (n: number) => Array.from({ length: n }, () => {
   const m = new THREE.Mesh(ring, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false }))
@@ -187,14 +188,17 @@ resize()
 /* ---------- what is happening ---------- */
 /** When each part of a scripted story starts, in seconds. */
 const T = { decide: 1.5, act: 3, end: 9 }
-const BUZZ_SECONDS = 3.2, LOOK_SECONDS = 6
+const LOOK_SECONDS = 6
 export type Beat = 0 | 1 | 2
 let current: TrailEvent | null = null
 let onBeat: (beat: Beat) => void = () => {}
 let clock = 0
 let beat = -1
+/** What is on the wrist. */
+let shown: Alert | null = null
+/** The last alert that buzzed. */
 let alert: Alert | null = null
-/** Seconds since this alert started. */
+/** Seconds since it started to buzz. */
 let age = 0
 
 /** Starts a scripted story. Calls back when it reaches sense (0), decide (1) and act (2). */
@@ -203,25 +207,32 @@ export function play(e: TrailEvent, told: typeof onBeat) {
   onBeat = told
   clock = 0
   beat = -1
-  for (const [k, a] of Object.entries(actors)) a.visible = k === e.actor
-  cast.clear()
-  show([], null)
+  reset()
+  if (e.actor) actors[e.actor].visible = true
   reach(0)
 }
 
 /** Ends the story or the live view, and leaves the hiker walking alone. */
 export function clear() {
   current = null
+  reset()
+}
+
+function reset() {
   for (const a of Object.values(actors)) a.visible = false
   cast.clear()
-  show([], null)
+  found = false
+  still = false
+  shown = null
+  alert = null
 }
 
 /** Acts out what the finder sees and what the rules decided. Call it after every look. */
-export function show(sightings: Sighting[], next: Alert | null) {
-  cast.see(sightings)
-  if (next === alert) return
-  alert = next
+export function show(sightings: Sighting[], next: Now) {
+  cast.see(sightings, performance.now())
+  shown = next.shown
+  if (!next.buzz || next.buzz === alert) return
+  alert = next.buzz
   age = 0
 }
 
@@ -236,6 +247,8 @@ const ease = (t: number) => 1 - Math.pow(1 - THREE.MathUtils.clamp(t, 0, 1), 3)
 let speed = 1.25, phase = 0, now = 0
 const v = new THREE.Vector3(), bounds = new THREE.Box3()
 let found = false
+/** Holds one moment, for pictures. */
+let still = false
 
 function step(dt: number) {
   now += dt
@@ -261,9 +274,9 @@ function step(dt: number) {
   if (e) {
     const t = clock
     if (e.actor === 'caller') {
-      if (t <= dt) actors.caller.position.set(-2.15, 0, 1.4)
-      actors.caller.position.z += speed * dt * 0.75
-      actors.caller.rotation.y = -0.85
+      if (t <= dt) actors.caller.position.set(-1.25, 0, 1.5)
+      actors.caller.position.z += speed * dt * 0.3
+      actors.caller.rotation.y = -0.6
       caller.walk(0, 0)
       caller.wave(now)
     } else if (e.actor === 'boar') {
@@ -309,7 +322,7 @@ function step(dt: number) {
     const k = clock * 0.75 - i * 0.22
     r.visible = !!e?.sound && k > 0 && clock < 4.4 && view !== 'rear'
     if (!r.visible) return
-    const p = (k % 1) * 1
+    const p = calm ? (i + 1) / 5 : k % 1
     r.position.set(...e!.sound!)
     r.quaternion.copy(camera.quaternion)
     r.scale.setScalar(0.15 + p * (e!.flash ? 11 : e!.id === 'faint' ? 2.2 : 3.6))
@@ -319,7 +332,7 @@ function step(dt: number) {
   })
 
   // Buzz pads on the backpack straps.
-  const on = age < BUZZ_SECONDS ? alert : null
+  const on = age * 1000 < BUZZ_MS ? alert : null
   ;[-1, 1].forEach((s, i) => {
     const buzz = on && (on.side === 0 || on.side === s) ? on : null
     const c = buzz ? COLOR[buzz.level] : 0x20282b
@@ -330,7 +343,7 @@ function step(dt: number) {
       r.visible = !!buzz && view !== 'rear'
       if (!r.visible) return
       const strong = buzz!.level === 'strong'
-      const p = (age * (strong ? 1.7 : 0.9) + j / 3) % 1
+      const p = calm ? (j + 1) / 4 : (age * (strong ? 1.7 : 0.9) + j / 3) % 1
       r.position.copy(v).setX(v.x + s * 0.12)
       r.quaternion.copy(camera.quaternion)
       r.scale.setScalar((view === 'close' ? 0.05 : 0.12) + p * (strong ? 0.75 : 0.42) * (view === 'close' ? 0.45 : 1))
@@ -346,10 +359,10 @@ function step(dt: number) {
   clip.light.color.set(blocked ? 0xf0a81e : 0x18a77a)
   found = !!e?.seen && !!e.actor && actors[e.actor].visible && clock > T.decide && actors[e.actor].position.z > 1.3
   const live = cast.parts.some((p) => p.on)
-  const level = live ? alert?.level : found && e!.level !== 'none' ? e!.level : undefined
+  const level = live ? shown?.level : found && e!.level !== 'none' ? e!.level : undefined
   coneMat.color.set(level ? COLOR[level] : 0xfaf6d8)
   coneMat.opacity = found || live ? 0.42 : 0.3
-  watch.color.set(alert ? COLOR[alert.level] : 0x0c1210)
+  watch.color.set(shown ? COLOR[shown.level] : 0x0c1210)
   // Lightning before the thunder. Kept soft, and skipped for reduced motion.
   sky.intensity = 2.1 + (e?.flash && !calm ? Math.exp(-Math.pow((clock - 0.35) * 5, 2)) * 1.6 : 0)
 }
@@ -376,14 +389,23 @@ function frameCamera(dt: number) {
   camera.updateMatrixWorld()
   tag.hidden = !found
   if (found) outline(tag, actors[current!.actor!], current!.seen!)
-  cast.parts.forEach((p, i) => {
-    tags[i].hidden = !p.on
-    if (p.on) outline(tags[i], dress(i).group, nameOf(p.kind, p.group))
-  })
+  // The nearest one keeps its name where two names would cover each other.
+  const taken: Area[] = []
+  cast.parts.forEach((p, i) => { tags[i].hidden = !p.on })
+  for (const { p, i } of cast.parts.map((p, i) => ({ p, i })).filter(({ p }) => p.on).sort((a, b) => a.p.z - b.p.z)) {
+    const name = nameOf(p.kind, p.group), { l, t } = outline(tags[i], dress(i).group, name)
+    // About as large as the name in the style sheet.
+    const area = { l, t: t - 28, r: l + 20 + name.length * 8.5, b: t }
+    const covered = taken.some((o) => area.l < o.r && o.l < area.r && area.t < o.b && o.t < area.b)
+    tags[i].toggleAttribute('data-nameless', covered)
+    if (!covered) taken.push(area)
+  }
 }
 
+interface Area { l: number; t: number; r: number; b: number }
+
 /** Flat box around something in the scene, like the ones the camera model draws. */
-function outline(el: HTMLElement, thing: THREE.Object3D, name: string) {
+function outline(el: HTMLElement, thing: THREE.Object3D, name: string): Area {
   const { clientWidth: w, clientHeight: h } = canvas
   let l = Infinity, r = -Infinity, t = Infinity, b = -Infinity
   thing.traverse((o) => {
@@ -397,6 +419,7 @@ function outline(el: HTMLElement, thing: THREE.Object3D, name: string) {
   })
   el.dataset.label = name
   Object.assign(el.style, { transform: `translate(${l - 6}px, ${t - 6}px)`, width: `${r - l + 12}px`, height: `${b - t + 12}px` })
+  return { l: l - 6, t: t - 6, r: r + 6, b: b + 6 }
 }
 
 /** Jumps to a fixed moment and stays there, for pictures. */
@@ -405,10 +428,10 @@ export function holdAt(seconds: number) {
   for (let t = 0; t < seconds; t += 1 / 60) step(1 / 60)
 }
 
-let still = false
 let last = performance.now()
 let visible = true
-new IntersectionObserver(([x]) => { visible = x.isIntersecting; last = performance.now() }).observe(canvas)
+// Quickly out of view and back gives several changes at once. The last one is how it is now.
+new IntersectionObserver((changes) => { visible = changes.at(-1)!.isIntersecting; last = performance.now() }).observe(canvas)
 // The finder shares the graphics chip, so the scene draws less often while it runs.
 const video = $('#live')
 renderer.setAnimationLoop((t) => {
