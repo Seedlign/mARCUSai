@@ -71,8 +71,8 @@ export class Voice {
     const next = { ...line, at: Date.now(), tries: 0, heard: false }
     if (!line.urgent) this.waiting.push(next)
     else {
-      // What it cuts off comes back later, unless this is newer news about the same. Alerts that nobody heard yet go before it.
-      if (this.now && !replaces(this.now)) this.now.heard ? this.waiting.push(this.now) : this.waiting.unshift(this.now)
+      // What it cuts off comes back later, unless this is newer news about the same.
+      if (this.now && !replaces(this.now)) this.waiting.unshift(this.now)
       this.waiting.unshift(next)
       this.quiet()
     }
@@ -112,7 +112,8 @@ export class Voice {
   private next() {
     this.now = this.saying = null
     this.waiting = this.waiting.filter(this.fresh)
-    const line = this.waiting.shift()
+    // Alerts that nobody heard yet go before a repeat.
+    const [line] = this.waiting.splice(Math.max(0, this.waiting.findIndex((w) => !w.heard)), 1)
     if (!line) return
     this.now = line
     const words = this.saying = new SpeechSynthesisUtterance(line.words)

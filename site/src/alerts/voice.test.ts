@@ -104,7 +104,7 @@ test('a weaker one does not take the place of an urgent one that waits', () => {
   v.voice.say(line('animal, far', { about: 'animal' }))
   v.voice.say(line('monkey, far', { instead: ['animal'] }))
   v.end(); v.end(); v.end()
-  assert.deepEqual(v.words(), ['animal, close', 'call', 'animal, close', 'monkey, far'])
+  assert.deepEqual(v.words(), ['animal, close', 'call', 'monkey, far', 'animal, close'])
 })
 
 test('a repeat never makes an alert too old that nobody heard yet', () => {
@@ -120,6 +120,15 @@ test('a repeat never makes an alert too old that nobody heard yet', () => {
   mock.timers.tick(6000)
   v.end()
   assert.equal(v.words().length, 3)
+})
+
+test('also when that one comes after the cut', () => {
+  const v = open()
+  v.voice.say(line('bear', urgent))
+  v.voice.say(line('call', urgent))
+  v.voice.say(line('person'))
+  v.end(); v.end(); v.end()
+  assert.deepEqual(v.words(), ['bear', 'call', 'person', 'bear'])
 })
 
 test('one that was cut off before it made a sound goes first', () => {
