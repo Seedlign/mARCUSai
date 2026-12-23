@@ -1,6 +1,8 @@
 """Turns YAMNet's published weights into the one ONNX file the site uses, with the sound preparation inside.
 
-Needs torch, onnx, h5py and numpy, and yamnet.h5 from https://storage.googleapis.com/audioset/yamnet.h5 in this folder.
+Needs yamnet.h5 from https://storage.googleapis.com/audioset/yamnet.h5 in this folder. Its SHA-256 is
+13c3308955bbfaef262f175ac9c40e47b134573a93984f009220dd7cc12a1744.
+Made with Python packages torch 2.11.0, onnx 1.21.0, h5py 3.14.0 and numpy 2.1.1. Other versions can give a file with another SHA-256.
 In: 'sound', 15600 values (0.975 s at 16 kHz, -1 to 1). Out: 'scores' (521) and 'summary' (1024 numbers our own model can learn from).
 """
 import h5py, numpy as np, torch, torch.nn as nn, torch.nn.functional as F

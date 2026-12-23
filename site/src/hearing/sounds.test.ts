@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { Rules } from '../rules/rules.ts'
-import { WINDOW, forHiker, fromOurs, fromReady, lastSecond, readSettings, withSide } from './sounds.ts'
+import { RATE, WINDOW, forHiker, fromOurs, fromReady, lastSecond, readSettings, withSide } from './sounds.ts'
 
 const tone = (loud: number, step = 5, length = 1600) => Float32Array.from({ length }, (_, i) => loud * Math.sin(i / step))
 /** YAMNet's answer: a score for each of its 521 names. */
@@ -18,6 +18,18 @@ test('talking, laughing, thunder and birds are not', () => {
   assert.deepEqual(fromReady(ready({ [LAUGH]: 0.9, [SCREAM]: 0.6 })), [])
   assert.deepEqual(fromReady(ready({ [THUNDER]: 0.7, [SHOUT]: 0.4 })), [])
   assert.deepEqual(fromReady(ready({ [BIRD]: 0.7, [WHISTLE]: 0.6 })), [])
+})
+
+test('a scream is still a call when a bird sings louder, and a whistle when friends laugh', () => {
+  assert.deepEqual(near(fromReady(ready({ [BIRD]: 0.9, [SCREAM]: 0.6 }))), [['distress', 60]])
+  assert.deepEqual(near(fromReady(ready({ [LAUGH]: 0.9, [WHISTLE]: 0.6 }))), [['distress', 60]])
+})
+
+test('a very clear call that sounds even more like something else is a possible call, not nothing', () => {
+  for (const scores of [{ [LAUGH]: 0.95, [SCREAM]: 0.8 }, { [BIRD]: 0.95, [WHISTLE]: 0.9 }]) {
+    assert.equal(new Rules().decide([], fromReady(ready(scores)), 0)?.message, 'Possible call for help')
+  }
+  assert.deepEqual(fromReady(ready({ [LAUGH]: 0.95, [SCREAM]: 0.79 })), [])
 })
 
 test('a very weak guess is not even a possible call', () => {
@@ -69,6 +81,14 @@ test('two channels that are really one give no side', () => {
   assert.deepEqual(forHiker([new Float32Array(1600), sound]), [sound], 'only the right one works')
   assert.equal(forHiker([new Float32Array(1600), new Float32Array(1600)]).length, 1, 'silence')
   assert.equal('side' in withSide([{ kind: 'distress', sure: 0.9 }], [sound])[0], false)
+})
+
+test('a low rumble on one side does not hide on which side the call is', () => {
+  const wave = (loud: number, hz: number) => Float32Array.from({ length: RATE / 2 }, (_, i) => loud * Math.sin((2 * Math.PI * hz * i) / RATE))
+  const mix = (a: Float32Array, b: Float32Array) => a.map((v, i) => v + b[i])
+  const side = (left: Float32Array, right: Float32Array) => withSide([{ kind: 'distress', sure: 0.9 }], [left, right])[0].side
+  for (const hz of [1000, 3000]) assert.equal(side(mix(wave(0.3, hz), wave(0.05, 60)), mix(wave(0.1, hz), wave(0.5, 60))), -1)
+  assert.equal(side(wave(0.3, 1000), wave(0.3, 1000)), 0)
 })
 
 test('the last second is always as long as the model needs', () => {
