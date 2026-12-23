@@ -253,8 +253,8 @@ test('it never brings up something the hiker was not told', () => {
   rules.decide([animal({ name: 'bird' }), person({ met: 'familiar' }), animal({ sure: 0.3 })], [], 0)
   assert.equal(rules.still(0), null)
   const both = new Rules()
-  both.decide([animal({ name: 'deer' }), animal({ name: 'bear', near: true })], [], 0)
-  assert.equal(both.still(0)?.message, 'Bear behind')
+  twice(both, [animal({ name: 'deer' }), animal({ name: 'bear', near: true })])
+  assert.equal(both.still(200)?.message, 'Bear behind')
 })
 
 test('the same inputs always give the same decisions', () => {
