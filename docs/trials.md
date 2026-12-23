@@ -13,7 +13,7 @@ Runs the same clips through our AI and the simple alarms, and saves a table. It 
 3. Choose the folder, then press Run. A mistake in the plan shows before anything runs.
 4. Press "Save the table".
 
-The files stay in the browser. On our test laptop it takes about 2.5 times as long as the clips themselves.
+The files stay in the browser. On our test laptop it takes 2.5 to 3 times as long as the clips themselves.
 
 ## The plan: `trials.csv`
 

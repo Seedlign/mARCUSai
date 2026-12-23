@@ -7,8 +7,8 @@ const bear: Seen = { kind: 'animal', sure: 0.9, side: -1, near: false, name: 'be
 const step = (at: number, seen: Seen[] = []) => ({ at, seen, heard: [] })
 
 test('gives every alert with its time in the clip', () => {
-  const given = decideAll([step(0), step(200, [bear]), step(400, [bear]), step(600, [{ ...bear, near: true }])])
-  assert.deepEqual(given.map((g) => [g.at, g.alert.level, g.alert.message]), [[200, 'gentle', 'Bear behind'], [600, 'strong', 'Bear behind']])
+  const given = decideAll([step(0), step(200, [bear]), step(400, [bear]), step(600, [bear]), step(800, [{ ...bear, near: true }])])
+  assert.deepEqual(given.map((g) => [g.at, g.alert.level, g.alert.message]), [[400, 'gentle', 'Bear behind'], [800, 'strong', 'Bear behind']])
 })
 
 test('one trial never changes the next', () => {
@@ -18,8 +18,8 @@ test('one trial never changes the next', () => {
 })
 
 test('writes what the hiker got, or that they got nothing', () => {
-  assert.equal(inWords(decideAll([step(0), step(200, [bear]), step(600, [{ ...bear, side: 0, near: true }])])),
-    '0.2 s gentle, left: Bear behind. Left, far | 0.6 s strong, both sides: Bear behind. Close')
+  assert.equal(inWords(decideAll([step(0), step(200, [bear]), step(400, [bear]), step(800, [{ ...bear, side: 0, near: true }])])),
+    '0.4 s gentle, left: Bear behind. Left, far | 0.8 s strong, both sides: Bear behind. Close')
   assert.equal(inWords([]), 'Nothing')
 })
 
