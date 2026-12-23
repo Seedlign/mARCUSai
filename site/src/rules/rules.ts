@@ -41,6 +41,8 @@ const STRENGTH = { gentle: 1, strong: 2 }
 const ORDER = ['call', 'animal', 'broken', 'person', 'nearby'] as const
 const SIDES = { '-1': 'Left', '1': 'Right' }
 
+const isSureAnimal = (s: Seen) => s.kind === 'animal' && s.name !== 'bird' && s.sure >= SURE
+
 interface Situation {
   what: (typeof ORDER)[number]
   alert: Alert
@@ -58,10 +60,12 @@ export class Rules {
   private going = new Map<string, Situation>()
   private rustledAt = -Infinity
   private personAt = -Infinity
+  /** Whether the look before this one was sure about an animal. */
+  private animalBefore = false
   private last = { at: -Infinity, strength: 0 }
 
   /**
-   * Gives each alert once, at the moment the hiker should get it.
+   * Gives each alert once, at the moment the hiker should get it. Call it once for each look, with what was heard since the last one.
    * `seen` and `heard` are only what is new since the last time: [] is nothing, null is a camera or microphone that doesn't work.
    * `now` is in milliseconds. Use the clip's own time, so a clip always gives the same decisions.
    */
@@ -70,6 +74,7 @@ export class Rules {
     if (seen?.some((s) => s.kind === 'person' && s.sure >= SURE)) this.personAt = now
     this.listen(!!seen, heard ?? [], now)
     this.look(seen ?? [], now)
+    this.animalBefore = !!seen?.some(isSureAnimal)
     this.check(!seen, !heard, now)
     return this.pick(now)
   }
@@ -97,6 +102,8 @@ export class Rules {
         this.note('person', 'person', { level: 'gentle', side, message: 'New person behind', detail }, now)
       } else if (name === 'bird') continue
       else if (sure >= SURE) {
+        // One look can be a mistake, such as a rock. The next one follows quickly.
+        if (!this.animalBefore) continue
         const called = name ?? 'animal'
         this.note(called, 'animal', { level: near ? 'strong' : 'gentle', side, message: `${called[0].toUpperCase()}${called.slice(1)} behind`, detail }, now)
       } else if (now - this.rustledAt <= CLUE_LASTS) {
