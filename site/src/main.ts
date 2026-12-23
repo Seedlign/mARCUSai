@@ -2,6 +2,7 @@ import '@fontsource/atkinson-hyperlegible/400.css'
 import '@fontsource/atkinson-hyperlegible/700.css'
 import './style.css'
 import type { Alert } from './alert'
+import { lineFor } from './alerts/line'
 import { Voice } from './alerts/voice'
 import { turn, working, type Way, type Ways } from './alerts/ways'
 import { Company } from './company/company'
@@ -89,13 +90,13 @@ function showDevice(idle: Idle, { buzz, shown }: Now = { buzz: null, shown: null
 }
 
 /** Voice and vibration, once for each alert. The wrist shows it as long as it lasts. */
-function tellHiker({ level, message, unplaced }: Alert, words: string) {
-  const strong = level === 'strong'
+function tellHiker(alert: Alert, words: string) {
+  const strong = alert.level === 'strong'
   // A real buzz, when opened on an Android phone.
   if (ways.vibration && navigator.userActivation?.hasBeenActive) navigator.vibrate?.(strong ? [400, 120, 400, 120, 400] : [150])
   // A screen reader only reads it when the clip doesn't say it. Browsers stay silent until the visitor has pressed something.
   if (!ways.voice || navigator.userActivation?.hasBeenActive === false) read(words)
-  else voice.say({ words, about: message, urgent: strong, lasting: strong || !!unplaced })
+  else voice.say(lineFor(alert, words))
 }
 
 /** For a screen reader, in one piece. A new element each time, so it also reads two that sound the same. */

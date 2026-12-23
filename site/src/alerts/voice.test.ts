@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { beforeEach, mock, test } from 'node:test'
-import { END_MS, OLD_MS, RETRY_MS, START_MS, Voice, type Line } from './voice.ts'
+import { END_MS, OLD_MS, OLD_URGENT_MS, RETRY_MS, START_MS, Voice, type Line } from './voice.ts'
 
 type Said = { text: string; voice: unknown; onstart(): void; onend(): void; onerror(): void }
 Object.assign(globalThis, { SpeechSynthesisUtterance: class { text: string; constructor(text: string) { this.text = text } } })
@@ -17,8 +17,8 @@ function open(voices: object[] = [ENGLISH]) {
   const voice = new Voice(synth as never, (words) => read.push(words), () => { changes++ })
   return { voice, pretend, read, said, words: () => said.map((s) => s.text), end: () => said.at(-1)!.onend(), changes: () => changes }
 }
-const line = (words: string, more: Partial<Line> = {}): Line => ({ words, about: words, urgent: false, lasting: false, ...more })
-const urgent = { urgent: true, lasting: true }
+const line = (words: string, more: Partial<Line> = {}): Line => ({ words, about: words, instead: [], urgent: false, lasting: false, ...more })
+const urgent = { urgent: true }
 
 beforeEach(() => {
   mock.timers.reset()
@@ -69,6 +69,42 @@ test('it does not tell where something was a long time ago', () => {
   mock.timers.tick(OLD_MS)
   v.end()
   assert.deepEqual(v.words(), ['call', 'camera'])
+})
+
+test('an urgent one gets old too, but not while one other is said', () => {
+  const v = open()
+  v.voice.say(line('bear', urgent))
+  mock.timers.tick(3000)
+  v.voice.say(line('call', urgent))
+  mock.timers.tick(OLD_URGENT_MS - 3000 - 1)
+  v.end()
+  assert.deepEqual(v.words(), ['bear', 'call', 'bear'])
+  v.voice.say(line('deer', urgent))
+  mock.timers.tick(1)
+  v.end()
+  assert.deepEqual(v.words(), ['bear', 'call', 'bear', 'deer'])
+})
+
+test('one that says it better replaces the others, waiting or cut off', () => {
+  const v = open()
+  v.voice.say(line('call'))
+  v.voice.say(line('nearby'))
+  v.voice.say(line('person'))
+  v.end()
+  v.voice.say(line('animal'))
+  v.voice.say(line('bear', { ...urgent, instead: ['nearby', 'animal'] }))
+  v.end(); v.end()
+  assert.deepEqual(v.words(), ['call', 'nearby', 'bear', 'person'])
+})
+
+test('a weaker one does not take the place of an urgent one that waits', () => {
+  const v = open()
+  v.voice.say(line('animal, close', { ...urgent, about: 'animal' }))
+  v.voice.say(line('call', urgent))
+  v.voice.say(line('animal, far', { about: 'animal' }))
+  v.voice.say(line('monkey, far', { instead: ['animal'] }))
+  v.end(); v.end(); v.end()
+  assert.deepEqual(v.words(), ['animal, close', 'call', 'animal, close', 'monkey, far'])
 })
 
 test('one that never starts is tried once more, then read, with all that waits', () => {
