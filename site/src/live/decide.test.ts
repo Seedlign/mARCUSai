@@ -8,8 +8,11 @@ import { explain, toSeen } from './decide.ts'
 
 const seen = (kind: Sighting['kind'], sure = 0.9, h = 0.6, group?: Group): Sighting =>
   ({ kind, sure, box: { x: 0.85, y: 0.2, w: 0.1, h }, ...(group && { named: { group, sure: 0.8 } }) })
-/** What the rules say about one look. */
-const alertFor = (...list: Sighting[]) => new Rules().decide(list.map(toSeen), [], 0)
+/** What the rules say when two looks in a row show this. */
+const alertFor = (...list: Sighting[]) => {
+  const rules = new Rules()
+  return rules.decide(list.map(toSeen), [], 0) ?? rules.decide(list.map(toSeen), [], 200)
+}
 const strong: Alert = { level: 'strong', side: -1, message: 'Bear behind', detail: 'Left, close' }
 
 test('a look becomes something the rules understand', () => {
@@ -35,5 +38,6 @@ test('says why it stays quiet', () => {
   assert.deepEqual(explain([seen('animal', 0.3)], null, false), ['Too unsure to warn about.', 'No buzz.'])
   assert.match(explain([seen('person')], null, false)[0], /can't tell new people from familiar ones yet/)
   assert.equal(explain([seen('animal', 0.9, 0.6, 'bird')], null, false)[0], 'A bird. It gives no alert for birds.')
+  assert.deepEqual(explain([seen('person'), seen('animal')], null, false), ['Maybe an animal. It waits for a second look.', 'No buzz.'])
   assert.equal(explain([], null, false)[0], 'Nothing to tell.')
 })

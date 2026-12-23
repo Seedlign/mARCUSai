@@ -16,7 +16,8 @@ export function explain(list: Sighting[], given: Alert | null, known: boolean): 
   if (given) return [`${given.message}. ${given.detail}.`, `${given.level === 'strong' ? 'Strong' : 'Gentle'} buzz ${SIDES[given.side]}.`]
   if (known) return ['Already told about this. It says so again only if it gets closer, or leaves and comes back.', 'No new buzz. It stays on the wrist.']
   const sure = list.filter((s) => !isWeak(s))
-  const why = sure.some((s) => s.kind === 'person') ? "A person. It can't tell new people from familiar ones yet, so it stays quiet."
+  const why = sure.some((s) => s.kind === 'animal' && s.named?.group !== 'bird') ? 'Maybe an animal. It waits for a second look.'
+    : sure.some((s) => s.kind === 'person') ? "A person. It can't tell new people from familiar ones yet, so it stays quiet."
     : sure.length ? 'A bird. It gives no alert for birds.'
     : list.length ? 'Too unsure to warn about.'
     : 'Nothing to tell.'
