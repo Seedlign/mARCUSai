@@ -16,6 +16,7 @@ Every photo set, clip, sound and model that comes from someone else. Add a row i
 | Thunder | Not in the repo. The table in `docs/listener.md` comes from it | Bidgee | CC BY 3.0 | https://commons.wikimedia.org/wiki/File:Thunder.ogg | Practice only |
 | Thunder 01 | Not in the repo. The table in `docs/listener.md` comes from it | Amuzujoe | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Thunder_01.ogg | Practice only |
 | Shaking leaves, and walking through leaves | Not in the repo. The table in `docs/listener.md` comes from them | Gravity Sound | CC BY 4.0 | <https://commons.wikimedia.org/wiki/File:Shaking_leaves_(Gravity_Sound).wav>, <https://commons.wikimedia.org/wiki/File:Walking_through_leaves_(Gravity_Sound).wav> | Practice only |
+| 5,448 animal photos | Not in the repo. `training/photos/photos.csv` lists them | The credit is in the list, for each photo | CC0, CC BY or CC BY-SA, in the list for each photo | iNaturalist. The page is in the list, for each photo | To train and test our own animal model |
 
 ## The finder's licence
 
