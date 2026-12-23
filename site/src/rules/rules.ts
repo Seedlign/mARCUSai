@@ -27,7 +27,7 @@ export interface Heard {
 /** From here on we believe it. Below it, a call is "possible" and an animal needs rustling as well. */
 const SURE = 0.5
 /** All in milliseconds. */
-/** How long a rustle, or a person in view, still counts. Sounds and pictures don't arrive together. */
+/** How long something still counts after it was last seen or heard. Sounds and pictures don't arrive together. */
 const CLUE_LASTS = 5000
 /** Gone for longer than this, and it counts as new when it comes back. */
 const GONE_AFTER = 10_000
@@ -50,6 +50,7 @@ interface Situation {
   at: number
   /** How strongly the hiker was told: 0 is not yet. */
   told: number
+  toldAt: number
 }
 
 /**
@@ -77,6 +78,11 @@ export class Rules {
     this.animalBefore = !!seen?.some(isSureAnimal)
     this.check(!seen, !heard, now)
     return this.pick(now)
+  }
+
+  /** What the hiker was told and is still there, as it is now, or null. For a screen that shows more than the moment of the alert. */
+  still(now: number): Alert | null {
+    return this.all().filter(({ s, told }) => told && now - s.at <= CLUE_LASTS).sort((a, b) => b.s.toldAt - a.s.toldAt)[0]?.s.alert ?? null
   }
 
   private listen(camera: boolean, heard: Heard[], now: number) {
@@ -122,23 +128,27 @@ export class Rules {
 
   private note(key: string, what: Situation['what'], alert: Alert, now: number) {
     const before = this.going.get(key)
-    const told = before?.told ?? 0
+    const { told, toldAt } = before ?? { told: 0, toldAt: -Infinity }
     // Something stronger may still be waiting for its turn.
     const waiting = before && STRENGTH[before.alert.level] > Math.max(told, STRENGTH[alert.level])
-    this.going.set(key, { what, alert: waiting ? before.alert : alert, at: now, told })
+    this.going.set(key, { what, alert: waiting ? before.alert : alert, at: now, told, toldAt })
   }
 
-  private pick(now: number): Alert | null {
+  /** Everything going on, and how strongly the hiker knows about it. */
+  private all() {
     const all = [...this.going]
     // An animal without a name may be one the hiker already knows about.
     const toldAnimal = Math.max(0, ...all.map(([, s]) => (s.what === 'animal' ? s.told : 0)))
-    const waiting = all
-      .map(([key, s]) => ({ s, strength: STRENGTH[s.alert.level], told: key === 'animal' || key === 'nearby' ? Math.max(s.told, toldAnimal) : s.told }))
+    return all.map(([key, s]) => ({ s, strength: STRENGTH[s.alert.level], told: key === 'animal' || key === 'nearby' ? Math.max(s.told, toldAnimal) : s.told }))
+  }
+
+  private pick(now: number): Alert | null {
+    const [next] = this.all()
       .filter(({ s, strength, told }) => strength > told && now - s.at <= TOO_OLD)
       .sort((a, b) => b.strength - a.strength || ORDER.indexOf(a.s.what) - ORDER.indexOf(b.s.what))
-    const next = waiting[0]
     if (!next || (now - this.last.at < ONE_AT_A_TIME && next.strength <= this.last.strength)) return null
     next.s.told = next.strength
+    next.s.toldAt = now
     this.last = { at: now, strength: next.strength }
     return next.s.alert
   }

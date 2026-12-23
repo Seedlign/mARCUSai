@@ -3,7 +3,10 @@ import '@fontsource/atkinson-hyperlegible/700.css'
 import './style.css'
 import type { Alert } from './alert'
 import { EVENTS, alertOf, type TrailEvent } from './events'
+import { explain, toSeen } from './live/decide'
 import { openLive, stopLive } from './live/live'
+import { summary } from './live/words'
+import { Rules } from './rules/rules'
 import { VIEWS, clear, holdAt, play, setView, show, type Beat, type View } from './stage/stage'
 
 const $ = <T extends Element = HTMLElement>(s: string) => document.querySelector<T>(s)!
@@ -50,15 +53,22 @@ function start(e: TrailEvent) {
   play(e, (beat) => tell(e, beat))
 }
 
-function showDevice(a: Alert | null) {
+function showDevice(a: Alert | null, quiet = ['Listening', 'Nothing to report']) {
   wrist.dataset.level = a?.level ?? 'none'
-  message.textContent = a?.message ?? 'Listening'
-  detail.textContent = a?.detail ?? 'Nothing to report'
+  const words = a ? [a.message, a.detail] : quiet
+  // Writing the same words again could make a screen reader say them again.
+  if (message.textContent !== words[0]) message.textContent = words[0]
+  detail.textContent = words[1]
   status.textContent = a?.blocked ? 'Camera blocked' : 'Working'
   wrist.toggleAttribute('data-fault', !!a?.blocked)
   arrow.toggleAttribute('data-show', !!a && !a.blocked)
   // Point behind the wearer, leaning to the side the event came from.
   arrow.style.transform = `rotate(${-(a?.side ?? 0) * 45}deg)`
+}
+
+/** A real buzz, when opened on an Android phone. */
+function vibrate(a: Alert) {
+  if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.(a.level === 'strong' ? [400, 120, 400, 120, 400] : [150])
 }
 
 function write(text: string[], beat: number) {
@@ -81,25 +91,46 @@ function tell(e: TrailEvent, beat: Beat) {
     const alert = alertOf(e)
     show([], alert)
     showDevice(alert)
-    // Real buzz when opened on an Android phone.
-    if (alert && navigator.userActivation?.hasBeenActive) navigator.vibrate?.(alert.level === 'strong' ? [400, 120, 400, 120, 400] : [150])
+    if (alert) vibrate(alert)
   }
 }
+
+/** The live view has no sound yet (#15), so it never says "Listening". */
+const WATCHING = ['Watching', 'No alerts right now']
+/** How long an alert counts as new in the words on the page. */
+const NEW_MS = 3000
+let rules = new Rules()
+/** The last alert the rules gave, while it still matters. */
+let given: { alert: Alert; at: number } | null = null
 
 openLive({
   started() {
     clear()
     press(null)
     versus.hidden = true
-    showDevice(null)
-    message.textContent = 'Watching'
-    detail.textContent = 'No alerts yet'
+    rules = new Rules()
+    given = null
+    showDevice(null, WATCHING)
     write(['Loading the AI. The first time is a big download.'], 0)
     $('.stage').scrollIntoView({ block: 'nearest' })
   },
-  // The alert rules are ticket #3. Until they exist nothing is decided, and the page says so.
-  saw: (list) => show(list, null),
-  said: (words) => write([words, 'Nothing yet. The alert rules are not connected.', 'No buzz, even for something close.'], 2),
+  saw(list) {
+    const now = performance.now()
+    const alert = rules.decide(list.map(toSeen), [], now)
+    const known = rules.still(now)
+    if (alert) {
+      given = { alert, at: now }
+      vibrate(alert)
+      // The words come once a second, but never later than the buzz.
+      this.said(summary(list), list)
+    } else if (!known) given = null
+    show(list, given?.alert ?? null)
+    showDevice(known, WATCHING)
+  },
+  said(words, list) {
+    const now = performance.now()
+    write([words, ...explain(list, given && now - given.at < NEW_MS ? given.alert : null, !!rules.still(now))], 2)
+  },
   ended() {
     clear()
     showDevice(null)

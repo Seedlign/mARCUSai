@@ -221,6 +221,42 @@ test('of two animals with the same name, the near one counts', () => {
   for (const seen of [[near, far], [far, near]]) assert.deepEqual([once(seen)?.level, once(seen)?.side], ['strong', 1])
 })
 
+// For the wrist, which must not go blank while something is still there.
+
+test('what the hiker was told stays known while it is there, with where it is now', () => {
+  const rules = new Rules()
+  assert.equal(rules.still(0), null)
+  rules.decide([animal({ name: 'bear', near: true, side: 1 })], [], 0)
+  for (let t = 1; t <= 20; t++) rules.decide([animal({ name: 'bear', side: -1 })], [], t * SECOND)
+  assert.deepEqual(rules.still(20 * SECOND), { level: 'gentle', side: -1, message: 'Bear behind', detail: 'Left, far' })
+  assert.ok(rules.still(25 * SECOND), 'it may be out of view for a moment')
+  assert.equal(rules.still(26 * SECOND), null)
+})
+
+test('the newest thing comes first, then the one that is still there', () => {
+  const rules = new Rules(), bear = animal({ name: 'bear', near: true })
+  rules.decide([bear], [], 0)
+  for (let t = 1; t <= 10; t++) rules.decide([bear], t === 4 ? [call()] : [], t * SECOND)
+  assert.equal(rules.still(9 * SECOND)?.message, 'Call for help')
+  assert.equal(rules.still(10 * SECOND)?.message, 'Bear behind')
+})
+
+test('an animal that loses its name is still there', () => {
+  const rules = new Rules()
+  rules.decide([animal({ name: 'deer' })], [], 0)
+  for (let t = 1; t <= 10; t++) rules.decide([animal()], [], t * SECOND)
+  assert.equal(rules.still(10 * SECOND)?.message, 'Animal behind')
+})
+
+test('it never brings up something the hiker was not told', () => {
+  const rules = new Rules()
+  rules.decide([animal({ name: 'bird' }), person({ met: 'familiar' }), animal({ sure: 0.3 })], [], 0)
+  assert.equal(rules.still(0), null)
+  const both = new Rules()
+  twice(both, [animal({ name: 'deer' }), animal({ name: 'bear', near: true })])
+  assert.equal(both.still(200)?.message, 'Bear behind')
+})
+
 test('the same inputs always give the same decisions', () => {
   const run = () => {
     const rules = new Rules()

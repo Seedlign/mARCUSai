@@ -25,7 +25,8 @@ docs/namer.md            the file format our own animal model must have
 docs/credits.md          source and licence of every model, clip and sound
 site/src/events.ts       the scripted situations and their wording
 site/src/main.ts         the page: situations, wrist screen, what the hiker is told
-site/src/alert.ts        what an alert is. The rules will make them
+site/src/alert.ts        what an alert is. The rules and the stories make them
+site/src/rules/          when the hiker is told something, and the simple alarms. docs/rules.md explains it
 site/src/stage/          the 3D scene. show(sightings, alert) acts out a real video, play(event) a scripted story
 site/src/world.ts        forest, people, animals and the clip
 site/src/vision/         the finder: people and animals in a video frame, which side and how near. The namer: which animal
