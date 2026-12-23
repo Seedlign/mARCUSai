@@ -86,6 +86,8 @@ export function stopLive(words = 'Video and sound stay on this device.', failed 
   draw([])
   freeze(null)
   live.toggleAttribute('data-on', false)
+  // The Stop button goes away, so someone who uses the keyboard would lose their place.
+  if (document.activeElement === stop) document.querySelector<HTMLButtonElement>('[data-source][aria-pressed="true"]')?.focus()
   choices.forEach((b) => b.setAttribute('aria-pressed', 'false'))
   stop.hidden = true
   bar.hidden = true
