@@ -167,7 +167,9 @@ async function watch(eyes: Finder, { video, trouble }: Source, sounds: Sounds & 
   let lately: Heard[] = []
   let wordsAt = 0
   const tell = (list: Sighting[] | null, looking: string) => {
-    const { heard, listening, note } = sounds, now = performance.now()
+    const { listening, note } = sounds, now = performance.now()
+    // Without pictures, sound that isn't ready yet is no help either.
+    const heard = list || listening ? sounds.heard : null
     draw(list ?? [])
     if (heard) sounds.heard = []
     lately.push(...(heard ?? []))
