@@ -17,10 +17,18 @@ export type Open = () => Promise<Source>
 export class SourceError extends Error {}
 
 /** One of our own clips, whole. So it plays without internet once it is on this device. */
-async function get(address: string): Promise<Blob> {
+async function download(address: string): Promise<Blob> {
   const response = await fetch(address)
   if (!response.ok) throw new Error(`The clip did not load (${response.status})`)
   return response.blob()
+}
+/** Our clips that are here or on their way, so pressing twice doesn't download twice. */
+const got = new Map<string, Promise<Blob>>()
+function get(address: string) {
+  const clip = got.get(address) ?? download(address)
+  got.set(address, clip)
+  clip.catch(() => got.delete(address))
+  return clip
 }
 
 const element = () => Object.assign(document.createElement('video'), { muted: true, playsInline: true, loop: true })
