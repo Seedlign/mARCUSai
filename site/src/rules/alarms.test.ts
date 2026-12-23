@@ -44,6 +44,8 @@ test('two pictures of different sizes are a mistake', () => {
 test('both alarms feed the same rules as the AI', () => {
   const decide = (seen: ReturnType<typeof motion>, heard: ReturnType<typeof loudness>) => new Rules().decide(seen, heard, 0)
   assert.equal(decide([], loudness([tone(0.8)]))?.message, 'Call for help')
-  const alert = decide(motion(picture(), picture(10, 0, 20, 30), WIDTH), [])
+  const rules = new Rules()
+  rules.decide(motion(picture(), picture(10, 0, 20, 30), WIDTH), [], 0)
+  const alert = rules.decide(motion(picture(10, 0, 20, 30), picture(), WIDTH), [], 200)
   assert.deepEqual([alert?.level, alert?.message], ['strong', 'Animal behind'])
 })

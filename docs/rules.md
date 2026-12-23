@@ -28,6 +28,7 @@ The PRD doesn't answer these. Each one is a named number or a short line in the 
 | Question | Choice for now |
 |---|---|
 | When do we believe it? | From 0.5. Below that, a call is "possible" and an animal gives nothing |
+| Is one look enough? | No. An animal must be there in two looks in a row. On a practice clip, one look called a rock an animal. It costs about 0.2 seconds on a laptop |
 | Does the same alert repeat? | No. Only when it gets stronger, or comes back after more than 10 seconds |
 | Two things at once? | Strong before gentle. Then call, animal, failure, person, "something nearby" |
 | How close together? | 3 seconds apart, unless the next one is stronger. It waits up to 5 seconds, then it's dropped |
@@ -38,9 +39,10 @@ The PRD doesn't answer these. Each one is a named number or a short line in the 
 
 ```ts
 const rules = new Rules()                     // new ones for each hike or clip
-const alert = rules.decide(seen, heard, now)  // after every look or sound
+const alert = rules.decide(seen, heard, now)  // after every look
 ```
 
+- Call it once for each look, with what was heard since the last one.
 - `seen` and `heard` hold only what is new. `[]` means nothing, `null` means the camera or microphone doesn't work.
 - `now` is in milliseconds. Use the clip's own time, so a clip always gives the same decisions.
 - An alert comes back once. `rules.still(now)` gives what the hiker was told and is still there, so a screen never goes blank too early.

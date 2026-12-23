@@ -7,8 +7,14 @@ const animal = (more: Partial<Seen> = {}): Seen => ({ kind: 'animal', sure: 0.9,
 const person = (more: Partial<Seen> = {}): Seen => ({ kind: 'person', sure: 0.9, side: 0, near: false, ...more })
 const call = (more: Partial<Heard> = {}): Heard => ({ kind: 'distress', sure: 0.9, ...more })
 const rustle: Heard = { kind: 'rustle', sure: 0.9 }
-/** What new rules say about one moment. */
-const once = (seen: Seen[] | null, heard: Heard[] | null = []) => new Rules().decide(seen, heard, 0)
+/** What new rules say about one moment. Animals were already there in the look before, because one look is not enough. */
+const once = (seen: Seen[] | null, heard: Heard[] | null = []) => {
+  const rules = new Rules()
+  if (seen) rules.decide(seen.filter((s) => s.kind === 'animal'), [], -200)
+  return rules.decide(seen, heard, 0)
+}
+/** The hiker is told about an animal at the second look. */
+const twice = (rules: Rules, seen: Seen[], now = 0) => (rules.decide(seen, [], now), rules.decide(seen, [], now + 200))
 const short = (a: ReturnType<Rules['decide']>) => a && `${a.level}: ${a.message}`
 
 // One block for each row of "How it behaves" in the PRD.
@@ -21,6 +27,33 @@ test('an animal it can name: gentle when far, strong when near', () => {
 test('surely an animal, unsure which: "Animal", with the same near and far rule', () => {
   assert.equal(short(once([animal()])), 'gentle: Animal behind')
   assert.equal(short(once([animal({ near: true })])), 'strong: Animal behind')
+})
+
+test('an animal has to be there in two looks in a row', () => {
+  const looks = (...sure: number[]) => {
+    const rules = new Rules()
+    return sure.map((s, i) => short(rules.decide(s ? [animal({ sure: s, near: true })] : [], [], i * 200)))
+  }
+  assert.deepEqual(looks(0.9, 0.9), [null, 'strong: Animal behind'])
+  assert.deepEqual(looks(0.9, 0, 0.9), [null, null, null], 'gone in between')
+  assert.deepEqual(looks(0.9, 0.4, 0.9), [null, null, null], 'too unsure in between')
+})
+
+test('two looks count even when the name changes, but not when the first was a bird', () => {
+  const second = (first: Seen) => {
+    const rules = new Rules()
+    rules.decide([first], [], 0)
+    return short(rules.decide([animal({ name: 'deer' })], [], 200))
+  }
+  assert.equal(second(animal()), 'gentle: Deer behind')
+  assert.equal(second(animal({ name: 'bird' })), null)
+  assert.equal(second(person()), null)
+})
+
+test('the first look at an animal is not called "something nearby", even after rustling', () => {
+  const rules = new Rules()
+  assert.equal(rules.decide([animal()], [rustle], 0), null)
+  assert.equal(short(rules.decide([animal()], [], 200)), 'gentle: Animal behind')
 })
 
 test('a bird gives nothing, even close by', () => {
@@ -102,7 +135,8 @@ test('a camera that fails is said once, and calls still come through', () => {
 test('a microphone that fails is said once, and animals still come through', () => {
   const rules = new Rules()
   assert.deepEqual(rules.decide([], null, 0), { level: 'gentle', side: 0, message: 'Microphone not working', detail: 'Still looking' })
-  assert.equal(short(rules.decide([animal({ near: true })], null, SECOND)), 'strong: Animal behind')
+  rules.decide([animal({ near: true })], null, SECOND)
+  assert.equal(short(rules.decide([animal({ near: true })], null, 2 * SECOND)), 'strong: Animal behind')
 })
 
 test('when both fail it does not say that one still works', () => {
@@ -114,13 +148,13 @@ test('when both fail it does not say that one still works', () => {
 
 test('the same animal is not said again while it stays', () => {
   const rules = new Rules()
-  assert.ok(rules.decide([animal({ name: 'monkey' })], [], 0))
+  assert.ok(twice(rules, [animal({ name: 'monkey' })]))
   for (let t = 1; t < 60; t++) assert.equal(rules.decide([animal({ name: 'monkey' })], [], t * SECOND), null)
 })
 
 test('it is said again when the animal comes closer, straight away', () => {
   const rules = new Rules()
-  rules.decide([animal({ name: 'monkey' })], [], 0)
+  twice(rules, [animal({ name: 'monkey' })])
   assert.equal(short(rules.decide([animal({ name: 'monkey', near: true })], [], 200)), 'strong: Monkey behind')
   for (let t = 1; t <= 20; t++) assert.equal(rules.decide([animal({ name: 'monkey' })], [], t * SECOND), null, 'not when it moves away')
 })
@@ -128,8 +162,9 @@ test('it is said again when the animal comes closer, straight away', () => {
 test('it is said again when the animal was gone for more than ten seconds', () => {
   const back = (seconds: number) => {
     const rules = new Rules()
-    rules.decide([animal({ name: 'monkey' })], [], 0)
-    return short(rules.decide([animal({ name: 'monkey' })], [], seconds * SECOND))
+    twice(rules, [animal({ name: 'monkey' })])
+    rules.decide([], [], SECOND)
+    return short(twice(rules, [animal({ name: 'monkey' })], seconds * SECOND))
   }
   assert.equal(back(9), null)
   assert.equal(back(11), 'gentle: Monkey behind')
@@ -137,12 +172,12 @@ test('it is said again when the animal was gone for more than ten seconds', () =
 
 test('a name that comes later is said, but losing the name is not', () => {
   const rules = new Rules()
-  assert.equal(short(rules.decide([animal()], [], 0)), 'gentle: Animal behind')
+  assert.equal(short(twice(rules, [animal()])), 'gentle: Animal behind')
   assert.equal(short(rules.decide([animal({ name: 'deer' })], [], 4 * SECOND)), 'gentle: Deer behind')
   assert.equal(rules.decide([animal()], [], 8 * SECOND), null)
 
   const named = new Rules()
-  named.decide([animal({ name: 'deer' })], [], 0)
+  twice(named, [animal({ name: 'deer' })])
   assert.equal(named.decide([animal()], [], 4 * SECOND), null)
   assert.equal(short(named.decide([animal({ near: true })], [], 5 * SECOND)), 'strong: Animal behind')
 })
@@ -150,6 +185,7 @@ test('a name that comes later is said, but losing the name is not', () => {
 test('the strongest goes first, then the others wait their turn', () => {
   const rules = new Rules()
   const seen = [person({ met: 'new' }), animal({ name: 'bear', near: true })]
+  rules.decide([seen[1]], [], -200)
   assert.equal(short(rules.decide(seen, [call()], 0)), 'strong: Call for help')
   assert.equal(rules.decide([seen[1]], [], SECOND), null, 'the hiker is still being told about the call')
   assert.equal(short(rules.decide([seen[1]], [], 3 * SECOND)), 'strong: Bear behind')
@@ -162,13 +198,13 @@ test('strong beats gentle, and a broken camera or microphone beats a new person'
 
 test('a strong alert cuts in on a gentle one', () => {
   const rules = new Rules()
-  rules.decide([animal({ name: 'deer' })], [], 0)
-  assert.equal(short(rules.decide([], [call()], 100)), 'strong: Call for help')
+  twice(rules, [animal({ name: 'deer' })])
+  assert.equal(short(rules.decide([], [call()], 300)), 'strong: Call for help')
 })
 
 test('a call that has to wait is not lost, or made weaker', () => {
   const rules = new Rules()
-  rules.decide([animal({ near: true })], [], 0)
+  twice(rules, [animal({ near: true })], -200)
   assert.equal(rules.decide([], [call({ side: 1 })], SECOND), null)
   assert.equal(rules.decide([], [call({ sure: 0.3 })], 2 * SECOND), null)
   assert.deepEqual(rules.decide([], [], 3 * SECOND), { level: 'strong', side: 1, message: 'Call for help', detail: 'Right. Nobody seen yet' })
@@ -176,7 +212,7 @@ test('a call that has to wait is not lost, or made weaker', () => {
 
 test('something that left before its turn is dropped', () => {
   const rules = new Rules()
-  rules.decide([animal({ near: true, name: 'bear' }), animal({ name: 'deer' })], [], 0)
+  twice(rules, [animal({ near: true, name: 'bear' }), animal({ name: 'deer' })])
   assert.equal(rules.decide([], [], 6 * SECOND), null)
 })
 
