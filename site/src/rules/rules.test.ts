@@ -15,7 +15,7 @@ const short = (a: ReturnType<Rules['decide']>) => a && `${a.level}: ${a.message}
 
 test('an animal it can name: gentle when far, strong when near', () => {
   assert.deepEqual(once([animal({ name: 'wild pig', side: -1 })]), { level: 'gentle', side: -1, message: 'Wild pig behind', detail: 'Left, far' })
-  assert.deepEqual(once([animal({ name: 'bear', near: true })]), { level: 'strong', side: 0, message: 'Bear behind', detail: 'Straight behind, close' })
+  assert.deepEqual(once([animal({ name: 'bear', near: true })]), { level: 'strong', side: 0, message: 'Bear behind', detail: 'Close' })
 })
 
 test('surely an animal, unsure which: "Animal", with the same near and far rule', () => {
@@ -61,6 +61,10 @@ test('someone seen just before the call still counts, for five seconds', () => {
   }
   assert.equal(later(1), 'Nearby. Someone is behind you')
   assert.equal(later(6), 'Nearby. Nobody seen yet')
+})
+
+test('a call as loud on both sides could be ahead or behind', () => {
+  assert.equal(once(null, [call({ side: 0 })])?.detail, 'Ahead or behind')
 })
 
 test('laughter and thunder give nothing', () => {
