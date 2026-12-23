@@ -12,6 +12,8 @@ export async function checkSaved() {
   if (saving || !(await opened)) return
   const files = await missing().catch((e) => void console.error(e))
   if (saving) return
+  // For example when the browser's storage was cleared. After a reload it works again.
+  if (files === undefined) return void (box.hidden = true)
   if (!files) {
     // Right after a new version came out, this page can be ahead of the worker. It says nothing until that one is ready.
     box.hidden = !replaced

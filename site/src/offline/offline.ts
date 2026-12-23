@@ -29,14 +29,15 @@ async function started() {
  * When they fit, files of older versions are removed. A big file that didn't change has the same name, so it stays.
  */
 export async function missing(): Promise<Files | null> {
-  const worker = await started()
+  const worker = await started(), mine = worker.active
   const kept = await caches.open(KEPT)
   const files: Files = await (await kept.match(LIST))!.json()
   const names = new Set([LIST, ...Object.keys(files)].map((f) => new URL(f, document.baseURI).href))
   if (!names.has(import.meta.url)) return null
-  // An even newer version may be putting its files there right now.
-  if (worker.active?.state === 'activated' && !worker.installing && !worker.waiting) {
-    for (const { url } of await kept.keys()) if (!names.has(url)) await kept.delete(url)
+  // A newer version may be putting its files there, or may just have taken over. Then this list is not the one to go by.
+  const old = (await kept.keys()).filter(({ url }) => !names.has(url))
+  if (worker.active === mine && !worker.installing && !worker.waiting) {
+    await Promise.all(old.map(({ url }) => kept.delete(url)))
   }
   const there = await Promise.all(Object.keys(files).map((f) => kept.match(f)))
   return Object.fromEntries(Object.entries(files).filter((_, i) => !there[i]))
