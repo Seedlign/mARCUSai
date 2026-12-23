@@ -31,8 +31,6 @@ export const SURE = 0.5
 const NEW_PERSON = 'New person behind', NEW_PEOPLE = 'New people behind'
 /** Whether an alert is about someone new. They get one notice, so nothing about them comes a second time. */
 export const isAboutPeople = ({ message }: Alert) => message === NEW_PERSON || message === NEW_PEOPLE
-/** So many looks in a row wait for a name at most. An animal that moves fast is hard to follow, and may never get one. */
-const WAIT_FOR_NAME = 2
 /** All in milliseconds. */
 /** How long something still counts after it was last seen or heard. Sounds and pictures don't arrive together. */
 const CLUE_LASTS = 5000
@@ -55,6 +53,8 @@ interface Situation {
   alert: Alert
   /** When it was last seen or heard. */
   at: number
+  /** When it was last here, also as an animal without its name. */
+  hereAt: number
   /** How strongly the hiker was told: 0 is not yet. */
   told: number
   toldAt: number
@@ -72,8 +72,6 @@ export class Rules {
   private personAt = -Infinity
   /** When the look before this one was, if it was sure about an animal. */
   private animalAt = -Infinity
-  /** How many looks in a row had an animal without a name yet. */
-  private unnamed = 0
   private last = { at: -Infinity, strength: 0 }
 
   /**
@@ -82,9 +80,8 @@ export class Rules {
    * `now` is in milliseconds. Use the clip's own time, so a clip always gives the same decisions.
    */
   decide(seen: Seen[] | null, heard: Heard[] | null, now: number): Alert | null {
-    for (const [key, s] of this.going) if (now - s.at > GONE_AFTER) this.going.delete(key)
+    for (const [key, s] of this.going) if (now - s.hereAt > GONE_AFTER) this.going.delete(key)
     if (seen?.some((s) => s.kind === 'person' && s.sure >= SURE)) this.personAt = now
-    this.unnamed = !seen?.some((s) => isSureAnimal(s) && s.checking) ? 0 : now - this.animalAt > CLUE_LASTS ? 1 : this.unnamed + 1
     this.listen(!!seen, heard ?? [], now)
     this.look(seen ?? [], now)
     this.animalAt = seen?.some(isSureAnimal) ? now : -Infinity
@@ -132,7 +129,7 @@ export class Rules {
       } else if (name === 'bird') continue
       else if (sure >= SURE) {
         // One look can be a mistake, such as a rock. The next one follows quickly.
-        if (now - this.animalAt > CLUE_LASTS || (checking && this.unnamed <= WAIT_FOR_NAME)) continue
+        if (now - this.animalAt > CLUE_LASTS || checking) continue
         const called = name ?? 'animal'
         this.note(called, 'animal', { level: near ? 'strong' : 'gentle', side, message: `${called[0].toUpperCase()}${called.slice(1)} behind`, detail }, now)
       } else if (now - this.rustledAt <= CLUE_LASTS) {
@@ -156,7 +153,9 @@ export class Rules {
     const { toldAt, strongAt } = before ?? { toldAt: -Infinity, strongAt: now }
     // Only far for a long time, so coming close is news again.
     const told = Math.min(key === 'animal' ? this.toldAnimal() : before?.told ?? 0, now - strongAt > GONE_AFTER ? STRENGTH.gentle : STRENGTH.strong)
-    this.going.set(key, { what, alert, at: now, told, toldAt, strongAt: strong ? now : strongAt })
+    // It may be one that had a name, so that name is not news when it comes back.
+    if (key === 'animal') for (const s of this.going.values()) if (s.what === 'animal' && s.told) Object.assign(s, { hereAt: now, ...(strong && { strongAt: now }) })
+    this.going.set(key, { what, alert, at: now, hereAt: now, told, toldAt, strongAt: strong ? now : strongAt })
   }
 
   /** How strongly the hiker knows about any animal. One without a name may be one they already know about. */

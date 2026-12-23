@@ -64,11 +64,18 @@ function overlap(a: Box, b: Box) {
 }
 
 /** An animal it follows from look to look. */
-export interface Animal { box: Box; looks: number[][]; missed: number }
+export interface Animal {
+  box: Box
+  looks: number[][]
+  missed: number
+  /** How often in a row it may have moved too far to follow. */
+  lost: number
+}
 const LOOKS = 5 // about a second on a laptop
 const ENOUGH = 2 // as many as the rules need, so waiting for a name costs no time
 const SAME = 0.3 // boxes that overlap this much are the same animal
 const LOOKS_TO_FORGET = 3
+const TOO_FAST = 2 // lost this often, it may never get a name, so it doesn't wait for one
 
 /** Names animals from their last few looks together, so one odd look doesn't change a name. */
 export class Names {
@@ -82,21 +89,24 @@ export class Names {
     const now = boxes.map((box) => {
       const best = known.reduce<Animal | undefined>((a, b) => (overlap(b.box, box) > (a ? overlap(a.box, box) : SAME) ? b : a), undefined)
       if (best) known.splice(known.indexOf(best), 1)
-      const animal = best ?? { box, looks: [], missed: 0 }
+      const animal = best ?? { box, looks: [], missed: 0, lost: 0 }
       if (!best) this.animals.push(animal)
-      return Object.assign(animal, { box, missed: 0 })
+      return { best, animal: Object.assign(animal, { box, missed: 0 }) }
     })
+    // One that was here in the last look and now isn't may be any of the new ones.
+    const lost = Math.max(0, ...known.filter((a) => !a.missed).map((a) => a.lost + 1))
+    for (const { best, animal } of now) animal.lost = best ? 0 : lost
     for (const a of known) a.missed++
     this.animals = this.animals.filter((a) => a.missed < LOOKS_TO_FORGET)
-    return now
+    return now.map(({ animal }) => animal)
   }
 
   /** Adds the model's scores for one look at an animal. */
   add(animal: Animal, scores: number[]) { animal.looks = [...animal.looks, scores].slice(-LOOKS) }
 
-  /** Its name, nothing when it isn't sure, or 'checking' when it hasn't looked often enough. */
-  nameOf({ looks }: Animal): Named | 'checking' | undefined {
-    if (looks.length < ENOUGH) return 'checking'
+  /** Its name, nothing when it isn't sure or can't keep up, or 'checking' when it hasn't looked often enough. */
+  nameOf({ looks, lost }: Animal): Named | 'checking' | undefined {
+    if (looks.length < ENOUGH) return lost < TOO_FAST ? 'checking' : undefined
     const mean = this.settings.groups.map((_, i) => looks.reduce((sum, look) => sum + look[i], 0) / looks.length)
     const sure = Math.max(...mean), group = this.settings.groups[mean.indexOf(sure)]
     return group !== 'other animal' && sure >= this.settings.sureFrom ? { group, sure } : undefined

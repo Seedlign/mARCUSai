@@ -89,6 +89,33 @@ test('an animal that was gone for a while starts again', () => {
   assert.equal(one(names, bear), 'checking')
 })
 
+const boxes = (count: number) => Array.from({ length: count }, (_, i) => ({ x: i / count, y: 0.4, w: 0.8 / count, h: 0.1 }))
+/** What each look says about its animals, when the namer has time for four. */
+const looks = (list: Box[][], scores = bear) => {
+  const names = new Names(settings)
+  return list.map((found) => {
+    const followed = names.follow(found)
+    for (const a of nextOf(followed, 4)) names.add(a, scores)
+    return followed.map((a) => group(names.nameOf(a)))
+  })
+}
+
+test('an animal too fast to follow is just an animal from the third look in a row', () => {
+  const fast = [0, 1, 2, 3].map((i) => [{ x: i / 4, y: 0.4, w: 0.2, h: 0.2 }])
+  assert.deepEqual(looks(fast), [['checking'], ['checking'], [undefined], [undefined]])
+  assert.deepEqual(looks([fast[0], fast[1], [], fast[2], fast[3]]).flat(), ['checking', 'checking', 'checking', 'checking'], 'nothing in between starts again')
+  assert.deepEqual(looks([fast[0], fast[1], fast[1], fast[2]]).flat(), ['checking', 'checking', 'bear', 'checking'], 'after a name it starts again')
+})
+
+test('an animal that waits for its turn, or has just come, is still being checked', () => {
+  const flock = looks(Array(6).fill(boxes(7)))
+  assert.ok(flock.flat().every((name) => name === 'checking' || name === 'bear'), 'never just an animal')
+  assert.deepEqual(flock.at(-1), Array(7).fill('bear'))
+  const coming = looks([1, 2, 3, 4, 4].map((count) => boxes(4).slice(0, count)))
+  assert.ok(coming.flat().every((name) => name === 'checking' || name === 'bear'))
+  assert.deepEqual(coming.at(-1), Array(4).fill('bear'))
+})
+
 test('cuts a square around the animal', () => {
   assert.deepEqual(cutOut({ x: 0.4, y: 0.25, w: 0.2, h: 0.5 }, 640, 360), { x: 230, y: 90, side: 180 })
 })

@@ -171,23 +171,19 @@ test('an animal that is still being named is not told yet, but the look counts',
   assert.equal(short(rules.decide([animal({ name: 'bear' })], [], 400)), 'gentle: Bear behind')
 })
 
-test('an animal that never gets a name, because it moves fast, is told at the third look', () => {
-  const rules = new Rules(), fast = [animal({ checking: true, near: true })]
-  assert.deepEqual([0, 200, 400].map((t) => short(rules.decide(fast, [], t))), [null, null, 'strong: Animal behind'])
-  const slow = new Rules()
-  assert.deepEqual([0, 6000, 9000, 12_000].map((t) => short(slow.decide(fast, [], t))), [null, null, null, 'strong: Animal behind'], 'looks too far apart start again')
-  const gone = new Rules()
-  assert.deepEqual([fast, fast, [], fast, fast].map((seen, i) => gone.decide(seen, [], i * 200)), [null, null, null, null, null], 'nothing in between starts again')
-  const next = new Rules()
-  for (const t of [0, 200]) next.decide(fast, [], t)
-  next.decide([animal({ name: 'deer' })], [], 400)
-  assert.equal(next.decide(fast, [], 600), null, 'after a name, the next animal gets its own time')
-})
-
 test('an animal that loses its name and stays is not said again', () => {
   const rules = new Rules(), given: (string | null)[] = []
   for (let t = 0; t <= 40; t++) given.push(short(rules.decide([animal({ near: true, ...(t < 3 && { name: 'bear' }) })], [], t * SECOND)))
   assert.deepEqual(given.filter(Boolean), ['strong: Bear behind'])
+})
+
+test('a name that comes and goes is said once, and again after the animal was really gone', () => {
+  const rules = new Rules(), given: string[] = []
+  const at = (t: number, seen: Seen[]) => { const words = short(rules.decide(seen, [], t * SECOND)); if (words) given.push(`${t} ${words}`) }
+  for (let t = 0; t <= 60; t++) at(t, [animal({ near: true, ...(Math.floor(t / 12) % 2 === 0 && { name: 'bear' }) })])
+  assert.deepEqual(given, ['1 strong: Bear behind'])
+  for (let t = 72; t <= 74; t++) at(t, [animal({ near: true, name: 'bear' })])
+  assert.deepEqual(given, ['1 strong: Bear behind', '73 strong: Bear behind'])
 })
 
 test('an animal that comes close a second time is said again, once it was only far for ten seconds', () => {
