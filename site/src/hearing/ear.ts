@@ -13,8 +13,7 @@ export async function soundOf(file: Blob): Promise<Float32Array[] | null> {
 }
 
 /** Listens to a playing video, or says why it can't. The video itself stays muted. */
-export async function earFor(video: HTMLVideoElement, from: string | File): Promise<Ear | string> {
-  const file = typeof from === 'string' ? await (await fetch(from)).blob() : from
+export async function earFor(video: HTMLVideoElement, file: Blob): Promise<Ear | string> {
   if (file.size > BIGGEST) return 'This video is too big to listen to, so it only looks'
   const sound = await soundOf(file)
   return sound ? () => lastSecond(sound, Math.round(video.currentTime * RATE)) : 'No sound it can read in this video, so it only looks'

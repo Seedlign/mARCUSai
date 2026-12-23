@@ -10,6 +10,7 @@ import { EVENTS, alertOf, type TrailEvent } from './events'
 import { Holder, explain, spoken, toSeen, type Now } from './live/decide'
 import { openLive, stopLive } from './live/live'
 import { summary } from './live/words'
+import { checkSaved } from './offline/button'
 import { Rules, type Seen } from './rules/rules'
 import { VIEWS, clear, holdAt, play, setView, show, showWays, type Beat, type View } from './stage/stage'
 
@@ -220,6 +221,7 @@ openLive({
       tellHiker(NOT_WATCHING, FAILED.words.join('. '))
     } else voice.hush()
     write(['Pick a real video or a situation.'], 0)
+    checkSaved()
   },
 })
 // Lets go of the camera and microphone, also when the browser keeps the page to come back to.
