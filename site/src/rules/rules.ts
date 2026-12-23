@@ -25,7 +25,7 @@ export interface Heard {
 
 // Starting values. Change them on practice clips only, and never after the trials start.
 /** From here on we believe it. Below it, a call is "possible" and an animal needs rustling as well. */
-const SURE = 0.5
+export const SURE = 0.5
 /** All in milliseconds. */
 /** How long something still counts after it was last seen or heard. Sounds and pictures don't arrive together. */
 const CLUE_LASTS = 5000

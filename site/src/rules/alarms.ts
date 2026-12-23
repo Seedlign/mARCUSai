@@ -15,12 +15,17 @@ const MOVED_A_LOT = 0.15
 
 const levelOf = (channel: Float32Array) => (channel.length ? Math.sqrt(channel.reduce((sum, v) => sum + v * v, 0) / channel.length) : 0)
 
-/** Anything loud is a call for help. Give it one channel, or left and right. */
-export function loudness(channels: [Float32Array] | [Float32Array, Float32Array]): Heard[] {
-  const [left, right] = channels.map(levelOf)
-  if (Math.max(left, right ?? 0) < LOUD) return []
-  if (right === undefined) return [{ kind: 'distress', sure: 1 }]
-  return [{ kind: 'distress', sure: 1, side: left > right * ONE_SIDED ? -1 : right > left * ONE_SIDED ? 1 : 0 }]
+/** Which side is clearly louder, or 0. */
+export function sideOf(left: Float32Array, right: Float32Array): -1 | 0 | 1 {
+  const l = levelOf(left), r = levelOf(right)
+  return l > r * ONE_SIDED ? -1 : r > l * ONE_SIDED ? 1 : 0
+}
+
+/** Anything loud is a call for help. Give it one channel, or the hiker's left and right. */
+export function loudness(channels: Float32Array[]): Heard[] {
+  if (Math.max(...channels.map(levelOf)) < LOUD) return []
+  const [left, right] = channels
+  return [{ kind: 'distress', sure: 1, ...(right && { side: sideOf(left, right) }) }]
 }
 
 /** Anything that moves is an animal. Compares two grey pictures from the rear camera, one byte for each dot. */
