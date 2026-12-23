@@ -116,6 +116,12 @@ test('an animal that waits for its turn, or has just come, is still being checke
   assert.deepEqual(coming.at(-1), Array(4).fill('bear'))
 })
 
+test('a fast animal does not cut short the wait of the ones that stand still', () => {
+  const third = looks([0, 1, 2].map((i) => [{ x: i / 3, y: 0, w: 0.2, h: 0.2 }, ...boxes(8)]))[2]
+  assert.equal(third[0], undefined)
+  assert.ok(third.includes('checking') && !third.slice(1).includes(undefined))
+})
+
 test('cuts a square around the animal', () => {
   assert.deepEqual(cutOut({ x: 0.4, y: 0.25, w: 0.2, h: 0.5 }, 640, 360), { x: 230, y: 90, side: 180 })
 })
