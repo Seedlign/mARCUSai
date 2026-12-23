@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Alert } from '../alert.ts'
-import { Rules } from '../rules/rules.ts'
+import { Company } from '../company/company.ts'
+import { Rules, type Heard, type Seen } from '../rules/rules.ts'
 import type { Sighting } from '../vision/boxes.ts'
 import type { Group } from '../vision/names.ts'
 import { explain, toSeen } from './decide.ts'
@@ -10,17 +11,20 @@ const seen = (kind: Sighting['kind'], sure = 0.9, h = 0.6, group?: Group): Sight
   ({ kind, sure, box: { x: 0.85, y: 0.2, w: 0.1, h }, ...(group && { named: { group, sure: 0.8 } }) })
 /** What the rules say when two looks in a row show this. */
 const alertFor = (...list: Sighting[]) => {
-  const rules = new Rules()
-  return rules.decide(list.map(toSeen), [], 0) ?? rules.decide(list.map(toSeen), [], 200)
+  const rules = new Rules(), company = new Company()
+  return rules.decide(toSeen(list, company, 0), [], 0) ?? rules.decide(toSeen(list, company, 200), [], 200)
 }
+/** What `explain` says about one look, with everyone met or not. */
+const why = (list: Sighting[], given: Alert | null, known: Alert | null, heard?: Heard[], met?: Seen['met']) =>
+  explain(toSeen(list, new Company(), 0).map((s) => ({ ...s, met })), given, known, heard)
 const strong: Alert = { level: 'strong', side: -1, message: 'Bear behind', detail: 'Left, close' }
 
 test('a look becomes something the rules understand', () => {
-  assert.deepEqual(toSeen(seen('animal', 0.9, 0.6, 'bear')), { kind: 'animal', sure: 0.9, side: -1, near: true, name: 'bear' })
-  assert.deepEqual(toSeen(seen('person', 0.7, 0.2)), { kind: 'person', sure: 0.7, side: -1, near: false, name: undefined })
+  assert.deepEqual(toSeen([seen('animal', 0.9, 0.6, 'bear')], new Company(), 0), [{ kind: 'animal', sure: 0.9, side: -1, near: true, name: 'bear', met: undefined }])
+  assert.deepEqual(toSeen([seen('person', 0.7, 0.2)], new Company(), 0), [{ kind: 'person', sure: 0.7, side: -1, near: false, name: undefined, met: undefined }])
 })
 
-test('from a look to an alert: near is strong, far is gentle, a bird and a person are quiet', () => {
+test('from a look to an alert: near is strong, far is gentle, a bird and a person nobody checked are quiet', () => {
   assert.deepEqual(alertFor(seen('animal', 0.9, 0.6, 'bear')), strong)
   assert.equal(alertFor(seen('animal', 0.9, 0.2, 'bear'))?.level, 'gentle')
   assert.equal(alertFor(seen('animal', 0.9, 0.6, 'bird')), null)
@@ -28,23 +32,44 @@ test('from a look to an alert: near is strong, far is gentle, a bird and a perso
 })
 
 test('says what it decided and what the hiker feels', () => {
-  assert.deepEqual(explain([], strong, true), ['Bear behind. Left, close.', 'Strong buzz on the left.'])
-  assert.deepEqual(explain([], { ...strong, side: 1, level: 'gentle' }, true)[1], 'Gentle buzz on the right.')
-  assert.deepEqual(explain([], { ...strong, side: 0 }, true)[1], 'Strong buzz on both sides.')
+  assert.deepEqual(why([], strong, strong), ['Bear behind. Left, close.', 'Strong buzz on the left.'])
+  assert.deepEqual(why([], { ...strong, side: 1, level: 'gentle' }, strong)[1], 'Gentle buzz on the right.')
+  assert.deepEqual(why([], { ...strong, side: 0 }, strong)[1], 'Strong buzz on both sides.')
 })
 
 test('says why it stays quiet', () => {
-  assert.deepEqual(explain([], null, true), ['Already told about this. It says so again only if it gets closer, or leaves and comes back.', 'No new buzz. It stays on the wrist.'])
-  assert.deepEqual(explain([seen('animal', 0.3)], null, false), ['Too unsure to warn about.', 'No buzz.'])
-  assert.match(explain([seen('person')], null, false)[0], /can't tell new people from familiar ones yet/)
-  assert.equal(explain([seen('animal', 0.9, 0.6, 'bird')], null, false)[0], 'A bird. It gives no alert for birds.')
-  assert.deepEqual(explain([seen('person'), seen('animal')], null, false), ['Maybe an animal. It waits for a second look.', 'No buzz.'])
-  assert.equal(explain([], null, false)[0], 'Nothing to tell.')
+  assert.deepEqual(why([], null, strong), ['Already told about this. It says so again only if it gets closer, or leaves and comes back.', 'No new buzz. It stays on the wrist.'])
+  assert.deepEqual(why([seen('animal', 0.3)], null, null), ['Too unsure to warn about.', 'No buzz.'])
+  assert.equal(why([seen('animal', 0.9, 0.6, 'bird')], null, null)[0], 'A bird. It gives no alert for birds.')
+  assert.deepEqual(why([seen('person'), seen('animal')], null, null), ['Maybe an animal. It waits for a second look.', 'No buzz.'])
+  assert.equal(why([], null, null)[0], 'Nothing to tell.')
 })
 
 test('rustling makes it look harder, and it says so', () => {
   const rustle = [{ kind: 'rustle' as const, sure: 0.6 }]
-  assert.deepEqual(explain([], null, false, rustle), ['Rustling. It could be the wind, so it looks harder for 5 seconds.', 'No buzz.'])
-  assert.equal(explain([seen('animal')], null, false, rustle)[0], 'Maybe an animal. It waits for a second look.')
-  assert.equal(explain([], null, false, [{ kind: 'rustle', sure: 0.3 }])[0], 'Nothing to tell.')
+  assert.deepEqual(why([], null, null, rustle), ['Rustling. It could be the wind, so it looks harder for 5 seconds.', 'No buzz.'])
+  assert.equal(why([seen('animal')], null, null, rustle)[0], 'Maybe an animal. It waits for a second look.')
+  assert.equal(why([], null, null, [{ kind: 'rustle', sure: 0.3 }])[0], 'Nothing to tell.')
+})
+
+test('someone new gives one gentle notice, and is quiet after that, even close by or back later', () => {
+  const rules = new Rules(), company = new Company()
+  const colour = new Float32Array(4)
+  colour[1] = 1
+  const at = (now: number, h: number) => rules.decide(toSeen([{ ...seen('person', 0.9, h), clothes: { top: colour } }], company, now), [], now)
+  assert.deepEqual([at(0, 0.2), at(200, 0.2)], [null, null])
+  assert.deepEqual(at(400, 0.2), { level: 'gentle', side: -1, message: 'New person behind', detail: 'Left, far' })
+  for (const now of [600, 5000, 9000]) assert.equal(at(now, 0.6), null)
+  assert.equal(at(600_000, 0.6), null)
+})
+
+test('says what it knows about people', () => {
+  assert.deepEqual(why([seen('person')], null, null), ["Someone. It's still checking if they are new.", 'No buzz.'])
+  const before = 'Someone it has seen before, by the colours of their clothes. It stays quiet.'
+  assert.deepEqual(why([seen('person')], null, null, [], 'familiar'), [before, 'No buzz.'])
+  // The words follow what is on the wrist.
+  const person: Alert = { level: 'gentle', side: 0, message: 'New person behind', detail: 'Far' }
+  assert.deepEqual(why([seen('person')], null, person, [], 'familiar'), [before, 'No new buzz. It stays on the wrist.'])
+  assert.deepEqual(why([seen('person')], null, person), ["Someone. It's still checking if they are new.", 'No new buzz. It stays on the wrist.'])
+  assert.match(why([seen('person')], null, strong, [], 'familiar')[0], /^Already told/)
 })

@@ -2,11 +2,12 @@ import '@fontsource/atkinson-hyperlegible/400.css'
 import '@fontsource/atkinson-hyperlegible/700.css'
 import './style.css'
 import type { Alert } from './alert'
+import { Company } from './company/company'
 import { EVENTS, alertOf, type TrailEvent } from './events'
 import { explain, toSeen } from './live/decide'
 import { openLive, stopLive } from './live/live'
 import { summary } from './live/words'
-import { Rules } from './rules/rules'
+import { Rules, type Seen } from './rules/rules'
 import { VIEWS, clear, holdAt, play, setView, show, type Beat, type View } from './stage/stage'
 
 const $ = <T extends Element = HTMLElement>(s: string) => document.querySelector<T>(s)!
@@ -100,6 +101,10 @@ const quiet = (listening: boolean) => [listening ? 'Watching and listening' : 'W
 /** How long an alert counts as new in the words on the page. */
 const NEW_MS = 3000
 let rules = new Rules()
+/** Everyone met in this video. Forgotten when it ends. */
+let company = new Company()
+/** The last look, for the words. */
+let seen: Seen[] = []
 /** The last alert the rules gave, while it still matters. */
 let given: { alert: Alert; at: number } | null = null
 
@@ -110,28 +115,31 @@ openLive({
     versus.hidden = true
     rules = new Rules()
     given = null
+    seen = []
     showDevice(null, quiet(false))
     write(['Loading the AI. The first time is a big download.'], 0)
     $('.stage').scrollIntoView({ block: 'nearest' })
   },
   saw(list, { heard, listening }) {
     const now = performance.now()
-    const alert = rules.decide(list.map(toSeen), heard, now)
+    seen = toSeen(list, company, now)
+    const alert = rules.decide(seen, heard, now)
     const known = rules.still(now)
     if (alert) {
       given = { alert, at: now }
       vibrate(alert)
       // The words come once a second, but never later than the buzz.
-      this.said(summary(list, heard ?? []), list, heard ?? [])
+      this.said(summary(list, heard ?? []), heard ?? [])
     } else if (!known) given = null
     show(list, given?.alert ?? null)
     showDevice(known, quiet(listening))
   },
-  said(words, list, heard) {
+  said(words, heard) {
     const now = performance.now()
-    write([words, ...explain(list, given && now - given.at < NEW_MS ? given.alert : null, !!rules.still(now), heard)], 2)
+    write([words, ...explain(seen, given && now - given.at < NEW_MS ? given.alert : null, rules.still(now), heard)], 2)
   },
   ended() {
+    company = new Company()
     clear()
     showDevice(null)
     write(['Pick a real video or a situation.'], 0)

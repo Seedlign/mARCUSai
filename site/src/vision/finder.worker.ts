@@ -1,5 +1,6 @@
 import * as ort from 'onnxruntime-web/webgpu'
-import { SIDE, fit, toSightings, type Sighting } from './boxes'
+import { clothesOf } from '../company/clothes'
+import { SIDE, fit, isWeak, toSightings, type Sighting } from './boxes'
 import finderUrl from './model/finder.onnx?url'
 import { openNamer, type Namer } from './namer'
 import { GREY, toLayers } from './layers'
@@ -64,6 +65,11 @@ self.onmessage = async ({ data: { frame, fresh } }: MessageEvent<Ask>) => {
     const images = new ort.Tensor('float32', toLayers(square), [1, 3, SIDE, SIDE])
     const { output0 } = await ai.session.run({ images })
     const sightings = toSightings((await output0.getData()) as Float32Array, place)
+    const people = sightings.filter((s) => s.kind === 'person' && !isWeak(s))
+    if (people.length) {
+      const picture = square.getImageData(place.x, place.y, place.w, place.h)
+      for (const p of people) p.clothes = clothesOf(picture, p.box)
+    }
     if (fresh) ai.namer?.forget()
     await ai.namer?.name(sightings, frame).catch((e) => { console.error(e); ai.namer = null })
     reply({ type: 'seen', sightings, frame }, [frame])

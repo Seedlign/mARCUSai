@@ -24,7 +24,7 @@ export interface Watcher {
   /** After every look, with what was heard since the last one. */
   saw(list: Sighting[], sounds: Sounds): void
   /** The same in words, at most once a second. */
-  said(words: string, list: Sighting[], heard: Heard[]): void
+  said(words: string, heard: Heard[]): void
   ended(): void
 }
 export interface Sounds {
@@ -171,7 +171,7 @@ async function watch(eyes: Finder, video: HTMLVideoElement, sounds: Sounds & { n
     watcher.saw(sightings, { heard, listening })
     if (now - wordsAt < WORDS_MS) continue
     wordsAt = now
-    watcher.said(summary(sightings, lately), sightings, lately)
+    watcher.said(summary(sightings, lately), lately)
     lately = []
     pace.textContent = `${speed(ms)}${eyes.chip === 'main' ? ". This browser can't use the graphics chip, so it is slow" : ', on this device'}. ${note}`
   }

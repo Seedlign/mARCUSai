@@ -1,3 +1,4 @@
+import { Company } from '../company/company'
 import { toSeen } from '../live/decide'
 import { clip } from '../live/source'
 import { soundOf } from '../hearing/ear'
@@ -44,6 +45,7 @@ export async function watch(trial: Trial, files: Map<string, File>, eyes: Finder
     if (trial.starts >= seconds) throw new Error(`"starts" is after the end, at ${seconds.toFixed(1)} s`)
 
     const ai: Step[] = [], alarms: Step[] = [], times: number[] = []
+    const company = new Company()
     let before: Uint8Array | undefined
     for (let i = 0; i / LOOKS_A_SECOND < seconds; i++) {
       const at = (i * 1000) / LOOKS_A_SECOND
@@ -55,7 +57,7 @@ export async function watch(trial: Trial, files: Map<string, File>, eyes: Finder
         const began = performance.now()
         const { sightings, frame } = await eyes.look(video)
         times.push(performance.now() - began)
-        look.seen = sightings.map(toSeen)
+        look.seen = toSeen(sightings, company, at)
         const now = toGrey(frame)
         frame.close()
         if (before) alarm.seen = motion(before, now, SMALL)

@@ -26,6 +26,7 @@ export interface Heard {
 // Starting values. Change them on practice clips only, and never after the trials start.
 /** From here on we believe it. Below it, a call is "possible" and an animal needs rustling as well. */
 export const SURE = 0.5
+export const NEW_PERSON = 'New person behind'
 /** All in milliseconds. */
 /** How long something still counts after it was last seen or heard. Sounds and pictures don't arrive together. */
 const CLUE_LASTS = 5000
@@ -105,7 +106,7 @@ export class Rules {
       if (kind === 'person') {
         if (met !== 'new') continue
         this.going.delete('person') // Someone new gets a notice, even just after another one.
-        this.note('person', 'person', { level: 'gentle', side, message: 'New person behind', detail }, now)
+        this.note('person', 'person', { level: 'gentle', side, message: NEW_PERSON, detail }, now)
       } else if (name === 'bird') continue
       else if (sure >= SURE) {
         // One look can be a mistake, such as a rock. The next one follows quickly.
