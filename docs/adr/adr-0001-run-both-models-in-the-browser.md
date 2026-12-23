@@ -54,6 +54,14 @@ Both models run inside the visitor's browser with ONNX Runtime Web, using WebGPU
 - **IMP-001**: Measure load size and time per frame on a teammate's laptop and an Android phone in L2, before more is built on top.
 - **IMP-002**: Check: load the site, turn off the internet, and run a clip.
 
+## Note, 23 December 2026: how it works without internet (#16)
+
+- A small worker (`site/src/offline/sw.js`) keeps the page on the device at the first visit. The big files (AI models and the monkey clip, about 79 MB) are kept when someone first uses them, or all at once with the button "Save for use without internet".
+- After a new version, it removes old files. A model that didn't change isn't downloaded again.
+- It only keeps the site's own files. Video, sound and results from a visitor are never kept.
+- The browser may still delete them when the device is full. Private windows forget them when they close.
+- IMP-002 was checked on a laptop in Chrome with the server switched off: the page opened again, and the AI found the animal in the monkey clip. Not checked: a real phone, Safari and Firefox.
+
 ## References
 
 - **REF-001**: `docs/prd/PRD-marcus.md`

@@ -36,6 +36,7 @@ site/src/vision/         the finder: people and animals in a video frame, which 
 site/src/hearing/        the listener: calls for help and rustling, and which side
 site/src/company/        remembers people by the colours of their clothes, in memory only
 site/src/live/           runs the finder and the listener on a clip or webcam and tells the page what they found
+site/src/offline/        keeps the site and the AI on the device, so it works without internet
 site/src/trials/         the page trials.html: test clips through our AI and the simple alarms, saved as a table
 training/sound/          makes the site's sound model file from Google's
 ```
