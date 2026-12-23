@@ -8,6 +8,8 @@ export interface Sighting {
   sure: number
   /** Only for an animal, and only when our namer is sure enough. Without it, it's just "animal". */
   named?: Named
+  /** Only for an animal: our namer has not looked at it often enough yet. */
+  checking?: boolean
   /** Only for a person, when enough of their clothes can be seen. */
   clothes?: Clothes
   /** Fractions of the video frame, from the top left. */

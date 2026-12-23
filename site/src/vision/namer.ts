@@ -1,18 +1,18 @@
 import * as ort from 'onnxruntime-web/webgpu'
 import { isWeak, type Sighting } from './boxes'
 import { GREY, toLayers } from './layers'
-import { Names, cutOut, readScores, readSettings } from './names'
+import { Names, cutOut, nextOf, readScores, readSettings } from './names'
 import { sizeOf } from './place'
 
 // Both are missing until our own model is trained (#11). Then add the two files, and nothing here changes.
 const [modelUrl] = Object.values(import.meta.glob<string>('./model/namer.onnx', { eager: true, query: '?url', import: 'default' }))
 const [file] = Object.values(import.meta.glob('./model/namer.json', { eager: true, import: 'default' }))
 
-/** Naming runs once for each animal, so a herd would slow every look down. */
+/** Naming runs once for each animal, so a herd would slow every look down. The others get their turn in the next look. */
 const MOST = 4
 
 export interface Namer {
-  /** Adds a name to each animal it is sure about. */
+  /** Adds a name to each animal it is sure about, and says which ones it is still checking. */
   name(sightings: Sighting[], frame: ImageBitmap): Promise<void>
   forget(): void
 }
@@ -37,16 +37,20 @@ export async function openNamer(chip: 'webgpu' | 'wasm'): Promise<Namer | null> 
 
   return {
     async name(sightings, frame) {
-      const animals = sightings.filter((s) => s.kind === 'animal' && !isWeak(s)).sort((a, b) => sizeOf(b.box) - sizeOf(a.box)).slice(0, MOST)
-      const found = []
-      for (const { box } of animals) {
-        const { x, y, side } = cutOut(box, frame.width, frame.height)
+      const animals = sightings.filter((s) => s.kind === 'animal' && !isWeak(s)).sort((a, b) => sizeOf(b.box) - sizeOf(a.box))
+      const followed = names.follow(animals.map((s) => s.box))
+      for (const animal of nextOf(followed, MOST)) {
+        const { x, y, side } = cutOut(animal.box, frame.width, frame.height)
         square.fillStyle = GREY
         square.fillRect(0, 0, size, size)
         square.drawImage(frame, x, y, side, side, 0, 0, size, size)
-        found.push({ box, scores: await score() })
+        names.add(animal, await score())
       }
-      names.see(found).forEach((named, i) => { animals[i].named = named })
+      followed.forEach((animal, i) => {
+        const name = names.nameOf(animal)
+        if (name === 'checking') animals[i].checking = true
+        else animals[i].named = name
+      })
     },
     forget: () => names.forget(),
   }

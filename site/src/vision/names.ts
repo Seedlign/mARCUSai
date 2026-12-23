@@ -63,8 +63,10 @@ function overlap(a: Box, b: Box) {
   return (w * h) / (a.w * a.h + b.w * b.h - w * h)
 }
 
-interface Animal { box: Box; looks: number[][]; missed: number }
+/** An animal it follows from look to look. */
+export interface Animal { box: Box; looks: number[][]; missed: number }
 const LOOKS = 5 // about a second on a laptop
+const ENOUGH = 2 // as many as the rules need, so waiting for a name costs no time
 const SAME = 0.3 // boxes that overlap this much are the same animal
 const LOOKS_TO_FORGET = 3
 
@@ -74,30 +76,35 @@ export class Names {
   private settings: Settings
   constructor(settings: Settings) { this.settings = settings }
 
-  /** Give it every scored animal of one look. The answers come back in the same order, empty where it isn't sure. */
-  see(found: { box: Box; scores: number[] }[]): (Named | undefined)[] {
+  /** Give it every animal of one look. It says which ones they are, in the same order. */
+  follow(boxes: Box[]): Animal[] {
     const known = [...this.animals]
-    const names = found.map(({ box, scores }) => {
+    const now = boxes.map((box) => {
       const best = known.reduce<Animal | undefined>((a, b) => (overlap(b.box, box) > (a ? overlap(a.box, box) : SAME) ? b : a), undefined)
       if (best) known.splice(known.indexOf(best), 1)
-      else this.animals.push({ box, looks: [], missed: 0 })
-      const animal = best ?? this.animals.at(-1)!
-      animal.box = box
-      animal.missed = 0
-      animal.looks = [...animal.looks, scores].slice(-LOOKS)
-      return this.nameOf(animal)
+      const animal = best ?? { box, looks: [], missed: 0 }
+      if (!best) this.animals.push(animal)
+      return Object.assign(animal, { box, missed: 0 })
     })
     for (const a of known) a.missed++
     this.animals = this.animals.filter((a) => a.missed < LOOKS_TO_FORGET)
-    return names
+    return now
   }
 
-  /** For a new video. */
-  forget() { this.animals = [] }
+  /** Adds the model's scores for one look at an animal. */
+  add(animal: Animal, scores: number[]) { animal.looks = [...animal.looks, scores].slice(-LOOKS) }
 
-  private nameOf({ looks }: Animal): Named | undefined {
+  /** Its name, nothing when it isn't sure, or 'checking' when it hasn't looked often enough. */
+  nameOf({ looks }: Animal): Named | 'checking' | undefined {
+    if (looks.length < ENOUGH) return 'checking'
     const mean = this.settings.groups.map((_, i) => looks.reduce((sum, look) => sum + look[i], 0) / looks.length)
     const sure = Math.max(...mean), group = this.settings.groups[mean.indexOf(sure)]
     return group !== 'other animal' && sure >= this.settings.sureFrom ? { group, sure } : undefined
   }
+
+  /** For a new video. */
+  forget() { this.animals = [] }
 }
+
+/** Which animals to score in this look: the ones it has looked at least, then the first. */
+export const nextOf = (animals: Animal[], most: number) => [...animals].sort((a, b) => Math.min(a.looks.length, ENOUGH) - Math.min(b.looks.length, ENOUGH)).slice(0, most)

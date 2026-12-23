@@ -11,7 +11,8 @@ export type Chip = 'graphics' | 'main'
 export type Reply =
   | { type: 'progress'; part: number }
   | { type: 'ready'; chip: Chip }
-  | { type: 'seen'; sightings: Sighting[]; frame: ImageBitmap }
+  /** `names` is false when no model could name the animals in this look. */
+  | { type: 'seen'; sightings: Sighting[]; frame: ImageBitmap; names: boolean }
   | { type: 'failed'; reason: string }
 
 const reply = (r: Reply, transfer: Transferable[] = []) => self.postMessage(r, { transfer })
@@ -35,14 +36,16 @@ async function load(): Promise<{ session: ort.InferenceSession; namer: Namer | n
   const model = await download()
   // GitHub Pages can't send the headers that more than one thread needs.
   ort.env.wasm.numThreads = 1
-  let session: ort.InferenceSession | undefined
-  if (await navigator.gpu?.requestAdapter()) {
-    session = await ort.InferenceSession.create(model, { executionProviders: ['webgpu'] }).catch(() => undefined)
+  // The first look is slow because it prepares the model, so do it on an empty picture. It also shows whether this chip can run it.
+  const start = async (on: 'webgpu' | 'wasm') => {
+    const session = await ort.InferenceSession.create(model, { executionProviders: [on] })
+    await session.run({ images: new ort.Tensor('float32', new Float32Array(3 * SIDE * SIDE), [1, 3, SIDE, SIDE]) })
+    return session
   }
+  let session: ort.InferenceSession | undefined
+  if (await navigator.gpu?.requestAdapter()) session = await start('webgpu').catch((e) => { console.warn(e); return undefined })
   const chip: Chip = session ? 'graphics' : 'main'
-  session ??= await ort.InferenceSession.create(model, { executionProviders: ['wasm'] })
-  // The first look is slow because it prepares the model, so do it on an empty picture.
-  await session.run({ images: new ort.Tensor('float32', new Float32Array(3 * SIDE * SIDE), [1, 3, SIDE, SIDE]) })
+  session ??= await start('wasm')
   // Without a working namer the finder still helps: every animal is just "animal".
   const namer = await openNamer(chip === 'graphics' ? 'webgpu' : 'wasm').catch((e) => { console.error(e); return null })
   reply({ type: 'ready', chip })
@@ -70,9 +73,10 @@ self.onmessage = async ({ data: { frame, fresh } }: MessageEvent<Ask>) => {
       const picture = square.getImageData(place.x, place.y, place.w, place.h)
       for (const p of people) p.clothes = clothesOf(picture, p.box)
     }
+    square.clearRect(0, 0, SIDE, SIDE) // No picture stays behind when the video stops.
     if (fresh) ai.namer?.forget()
     await ai.namer?.name(sightings, frame).catch((e) => { console.error(e); ai.namer = null })
-    reply({ type: 'seen', sightings, frame }, [frame])
+    reply({ type: 'seen', sightings, frame, names: !!ai.namer }, [frame])
   } catch (e) {
     failed(e)
   }

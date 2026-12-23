@@ -5,27 +5,34 @@ export interface Look {
   sightings: Sighting[]
   /** The exact picture that was looked at. Close it when done. */
   frame: ImageBitmap
+  /** False when no model could name the animals, so each one is just "animal". */
+  names: boolean
 }
 export interface Finder {
   /** Which part of the device runs the model. The main chip is much slower. */
   chip: Chip
   look(video: HTMLVideoElement): Promise<Look>
+  /** True once it can't look any more. Then only a new one helps. */
+  readonly broken: boolean
   close(): void
 }
 
 /** Loads the finder in the background, so the page never freezes. Nothing leaves the browser. */
 export function openFinder(onProgress: (part: number) => void): Promise<Finder> {
   const worker = new Worker(new URL('./finder.worker.ts', import.meta.url), { type: 'module' })
+  let broken = false
   const answer = <T extends Reply['type']>(type: T) => new Promise<Extract<Reply, { type: T }>>((resolve, reject) => {
-    worker.onerror = (e) => reject(new Error(e.message))
+    worker.onerror = (e) => { broken = true; reject(new Error(e.message)) }
     worker.onmessage = ({ data }: MessageEvent<Reply>) => {
       if (data.type === 'progress') onProgress(data.part)
-      else if (data.type === 'failed') reject(new Error(data.reason))
+      else if (data.type === 'failed') { broken = true; reject(new Error(data.reason)) }
       else if (data.type === type) resolve(data as Extract<Reply, { type: T }>)
     }
   })
   let watching: HTMLVideoElement | undefined
   async function lookNow(video: HTMLVideoElement): Promise<Look> {
+    // Nobody would answer.
+    if (broken) throw new Error('The finder stopped working')
     const { w, h } = fit(video.videoWidth, video.videoHeight)
     const frame = await createImageBitmap(video, { resizeWidth: w, resizeHeight: h, resizeQuality: 'medium' })
     const seen = answer('seen')
@@ -38,6 +45,7 @@ export function openFinder(onProgress: (part: number) => void): Promise<Finder> 
   let last: Promise<unknown> = Promise.resolve()
   return answer('ready').then(({ chip }) => ({
     chip,
+    get broken() { return broken },
     look(video) {
       const next = last.then(() => lookNow(video))
       last = next.catch(() => {})
