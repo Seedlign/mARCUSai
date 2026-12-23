@@ -344,7 +344,8 @@ function step(dt: number) {
     const buzz = on && (on.side === 0 || on.side === s) ? on : null
     const c = buzz ? COLOR[buzz.level] : 0x20282b
     ;(pads[i].material as THREE.MeshBasicMaterial).color.set(c)
-    motors[i].toggleAttribute('data-buzz', !!buzz)
+    if (buzz) motors[i].dataset.buzz = buzz.level
+    else delete motors[i].dataset.buzz
     pads[i].getWorldPosition(v)
     buzzRings[i].forEach((r, j) => {
       r.visible = !!buzz && view !== 'rear'

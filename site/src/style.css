@@ -60,7 +60,7 @@ header p { margin-top: 6px; font-size: 15px; }
 .motor span { writing-mode: vertical-rl; }
 #motor-l span { transform: rotate(180deg); }
 .motor[data-buzz] { background: var(--strong); color: #fff; font-weight: 700; }
-[data-level='gentle'] .motor[data-buzz] { background: var(--gentle); color: var(--ink); }
+.motor[data-buzz='gentle'] { background: var(--gentle); color: var(--ink); }
 
 .deck { padding: 22px 28px 28px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 36px; max-width: 1500px; margin: 0 auto; }
 .picker { display: grid; gap: 14px; align-content: start; grid-row: span 2; }
@@ -114,7 +114,7 @@ button:disabled { opacity: .5; cursor: default; }
 
 @media (prefers-reduced-motion: no-preference) {
   .motor[data-buzz] { animation: buzz .09s linear infinite alternate; }
-  [data-level='gentle'] .motor[data-buzz] { animation-duration: .2s; }
+  .motor[data-buzz='gentle'] { animation-duration: .2s; }
   @keyframes buzz { from { transform: translateX(-2px); } to { transform: translateX(2px); } }
 }
 @media (max-width: 1000px) {
