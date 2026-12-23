@@ -6,3 +6,4 @@ logs/
 .claude/skills/*
 !.claude/skills/tickets/
 PLAN.md
+__pycache__/
