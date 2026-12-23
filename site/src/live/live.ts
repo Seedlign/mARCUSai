@@ -21,7 +21,7 @@ export interface Watcher {
   /** After every look. */
   saw(list: Sighting[]): void
   /** The same in words, at most once a second. */
-  said(words: string): void
+  said(words: string, list: Sighting[]): void
   ended(): void
 }
 let watcher: Watcher
@@ -126,7 +126,7 @@ async function watch(eyes: Finder, video: HTMLVideoElement, over: () => boolean)
     watcher.saw(sightings)
     if (now - wordsAt < WORDS_MS) continue
     wordsAt = now
-    watcher.said(summary(sightings))
+    watcher.said(summary(sightings), sightings)
     pace.textContent = speed(ms) + (eyes.chip === 'main' ? ". This browser can't use the graphics chip, so it is slow" : ', on this device')
   }
 }

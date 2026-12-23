@@ -43,7 +43,7 @@ const alert = rules.decide(seen, heard, now)  // after every look or sound
 
 - `seen` and `heard` hold only what is new. `[]` means nothing, `null` means the camera or microphone doesn't work.
 - `now` is in milliseconds. Use the clip's own time, so a clip always gives the same decisions.
-- An alert comes back once. Whatever shows it decides how long it stays on the screen.
+- An alert comes back once. `rules.still(now)` gives what the hiker was told and is still there, so a screen never goes blank too early.
 - `met: 'new'` is given once for each person.
 
 ## The simple alarms
