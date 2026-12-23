@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Trial runner</title>
+</head>
+<body>
+  <main class="trials">
+    <h1>Trial runner</h1>
+    <p>Runs the same clips through our AI and the simple alarms. The files stay on this device. Our AI only looks for now, so it misses every sound.</p>
+    <div class="group">
+      <button id="choose">Choose the folder</button>
+      <button id="run" hidden></button>
+      <button id="save" hidden>Save the table</button>
+      <input id="folder" type="file" webkitdirectory hidden />
+      <div class="result">
+        <span id="says" aria-live="polite">It needs the test clips and a plan called trials.csv.</span>
+        <progress id="progress" max="1" value="0" aria-label="Progress" hidden></progress>
+      </div>
+    </div>
+    <table id="table" hidden>
+      <thead><tr><th scope="col">Trial</th><th scope="col">Expected</th><th scope="col">Our AI</th><th scope="col">Simple alarms</th></tr></thead>
+      <tbody id="lines"></tbody>
+    </table>
+  </main>
+  <script type="module" src="/src/trials/page.ts"></script>
+</body>
+</html>

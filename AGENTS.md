@@ -22,6 +22,7 @@ docs/prd/PRD-marcus.md   what we build, how it behaves, the module interfaces
 docs/adr/                why it is designed this way
 docs/workflow.md         how we work
 docs/namer.md            the file format our own animal model must have
+docs/trials.md           how to run the test clips, and the format of the plan
 docs/credits.md          source and licence of every model, clip and sound
 site/src/events.ts       the scripted situations and their wording
 site/src/main.ts         the page: situations, wrist screen, what the hiker is told
@@ -31,6 +32,7 @@ site/src/stage/          the 3D scene. show(sightings, alert) acts out a real vi
 site/src/world.ts        forest, people, animals and the clip
 site/src/vision/         the finder: people and animals in a video frame, which side and how near. The namer: which animal
 site/src/live/           runs the finder on a clip or webcam and tells the page what it saw
+site/src/trials/         the page trials.html: test clips through our AI and the simple alarms, saved as a table
 ```
 
 `rules` uses no AI, and must work without the site or the 3D scene.
