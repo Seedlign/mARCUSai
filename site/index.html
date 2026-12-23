@@ -71,6 +71,13 @@
           <p><span>Motion alarm</span><b id="motion"></b></p>
         </div>
       </div>
+      <div class="group ways" role="group" aria-labelledby="ways-title">
+        <h2 id="ways-title">How the hiker is told</h2>
+        <button role="switch" data-way="voice" aria-checked="true">Voice <span aria-hidden="true">on</span></button>
+        <button role="switch" data-way="vibration" aria-checked="true">Vibration <span aria-hidden="true">on</span></button>
+        <button role="switch" data-way="screen" aria-checked="true">Screen <span aria-hidden="true">on</span></button>
+        <p class="result" id="ways-note" aria-live="polite"></p>
+      </div>
       <p class="credit">The AI that finds people and animals: <a href="https://github.com/microsoft/MegaDetector">MegaDetector V6</a> by Microsoft AI for Good Lab, MIT licence. The AI that hears sounds: <a href="https://github.com/tensorflow/models/tree/master/research/audioset/yamnet">YAMNet</a> by Google, Apache 2.0 licence. Monkey clip: <a href="https://commons.wikimedia.org/wiki/File:Crab_eating_macaque_walking.webm">Bruce Cowan</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p>
     </section>
   </main>

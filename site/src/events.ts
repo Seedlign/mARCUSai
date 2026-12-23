@@ -32,7 +32,7 @@ export const EVENTS: TrailEvent[] = [
     sound: [-1.25, 1.5, 2.3], side: -1, level: 'strong', loud: true,
     sense: 'Loud sound, stronger in the left microphone. A shape appears behind.',
     decide: 'Scream, confident. The camera sees a person.',
-    act: 'Strong buzz on the left.',
+    act: 'Strong alert on the left.',
     message: 'Call for help', detail: 'Left. Someone is behind you',
   },
   {
@@ -40,7 +40,7 @@ export const EVENTS: TrailEvent[] = [
     sound: [6, 1.2, 5], side: 1, level: 'strong', loud: true,
     sense: 'Sharp sound, stronger in the right microphone. Only trees behind.',
     decide: 'Whistle blast, confident. Nobody seen, but trees may hide them.',
-    act: 'Strong buzz on the right anyway.',
+    act: 'Strong alert on the right anyway.',
     message: 'Call for help', detail: 'Right. Nobody seen yet',
   },
   {
@@ -48,7 +48,7 @@ export const EVENTS: TrailEvent[] = [
     sound: [-8, 1.2, 6], side: -1, level: 'gentle', loud: false,
     sense: 'Quiet sound on the left, mixed with insects.',
     decide: 'Might be a shout. Not sure.',
-    act: 'Gentle buzz on the left.',
+    act: 'Gentle alert on the left.',
     message: 'Possible call for help', detail: 'Left. Nobody seen yet',
   },
   {
@@ -56,7 +56,7 @@ export const EVENTS: TrailEvent[] = [
     side: 0, level: 'strong', loud: false,
     sense: 'No unusual sound. A shape moves in the rear camera.',
     decide: 'Wild pig, confident, and close.',
-    act: 'Strong buzz on both sides.',
+    act: 'Strong alert on both sides.',
     message: 'Wild pig behind', detail: 'Close',
   },
   {
@@ -64,7 +64,7 @@ export const EVENTS: TrailEvent[] = [
     side: 0, level: 'strong', loud: false,
     sense: 'No unusual sound. A shape follows in the rear camera.',
     decide: 'Monkey, confident, and close.',
-    act: 'Strong buzz on both sides.',
+    act: 'Strong alert on both sides.',
     message: 'Monkey behind', detail: 'Close',
   },
   {
@@ -72,7 +72,7 @@ export const EVENTS: TrailEvent[] = [
     side: 1, level: 'strong', loud: false,
     sense: 'A dark shape behind the ferns, on the right.',
     decide: 'Surely an animal, but not sure which one. So it just says "animal".',
-    act: 'Strong buzz on the right.',
+    act: 'Strong alert on the right.',
     message: 'Animal behind', detail: 'Right, close',
   },
   {
@@ -80,7 +80,7 @@ export const EVENTS: TrailEvent[] = [
     side: 1, level: 'gentle', loud: false,
     sense: 'No unusual sound. A shape gets closer on the right.',
     decide: 'A person, with no call for help. The colours of their clothes are new to it.',
-    act: 'Gentle buzz on the right, only once. No picture is saved.',
+    act: 'Gentle alert on the right, only once. No picture is saved.',
     message: 'New person behind', detail: 'Right, close',
   },
   {
@@ -88,7 +88,7 @@ export const EVENTS: TrailEvent[] = [
     sound: [0, 1.6, 5.4], side: 0, level: 'none', loud: true,
     sense: 'Loud voices. Two shapes behind.',
     decide: 'Laughter, not a call for help. It has seen these two before.',
-    act: 'No buzz.',
+    act: 'No alert.',
     message: 'Listening', detail: 'Nothing to report',
   },
   {
@@ -96,7 +96,7 @@ export const EVENTS: TrailEvent[] = [
     sound: [9, 7, -16], side: 0, level: 'none', loud: true, flash: true,
     sense: 'Very loud, low rumble.',
     decide: 'Thunder, not a call for help.',
-    act: 'No buzz. Storm warnings are not part of this version.',
+    act: 'No alert. Storm warnings are not part of this version.',
     message: 'Listening', detail: 'Nothing to report',
   },
   {
@@ -104,7 +104,7 @@ export const EVENTS: TrailEvent[] = [
     side: 0, level: 'none', loud: false,
     sense: 'Small movement low in the rear camera.',
     decide: 'Bird, confident. Not something to warn about.',
-    act: 'No buzz.',
+    act: 'No alert.',
     message: 'Listening', detail: 'Nothing to report',
   },
   {
@@ -112,7 +112,7 @@ export const EVENTS: TrailEvent[] = [
     side: 0, level: 'gentle', loud: false, blocked: true,
     sense: 'The rear camera picture goes dark.',
     decide: 'Camera blocked. The microphones still work.',
-    act: 'Gentle buzz. The light stays amber until the camera is clear.',
+    act: 'Gentle alert. The light stays amber until the camera is clear.',
     message: 'Camera not working', detail: 'Still listening',
   },
 ]

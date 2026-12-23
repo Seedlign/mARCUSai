@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { BUZZ_MS, type Alert } from '../alert'
+import type { Ways } from '../alerts/ways'
 import type { Actor, TrailEvent } from '../events'
 import type { Now } from '../live/decide'
 import type { Sighting } from '../vision/boxes'
@@ -200,6 +201,7 @@ let shown: Alert | null = null
 let alert: Alert | null = null
 /** Seconds since it started to buzz. */
 let age = 0
+let ways: Ways = { voice: true, vibration: true, screen: true }
 
 /** Starts a scripted story. Calls back when it reaches sense (0), decide (1) and act (2). */
 export function play(e: TrailEvent, told: typeof onBeat) {
@@ -225,6 +227,11 @@ function reset() {
   still = false
   shown = null
   alert = null
+}
+
+/** Without vibration the straps don't buzz, and without the screen the watch stays dark. The hiker still reacts. */
+export function showWays(next: Ways) {
+  ways = next
 }
 
 /** Acts out what the finder sees and what the rules decided. Call it after every look. */
@@ -332,12 +339,13 @@ function step(dt: number) {
   })
 
   // Buzz pads on the backpack straps.
-  const on = age * 1000 < BUZZ_MS ? alert : null
+  const on = ways.vibration && age * 1000 < BUZZ_MS ? alert : null
   ;[-1, 1].forEach((s, i) => {
     const buzz = on && (on.side === 0 || on.side === s) ? on : null
     const c = buzz ? COLOR[buzz.level] : 0x20282b
     ;(pads[i].material as THREE.MeshBasicMaterial).color.set(c)
-    motors[i].toggleAttribute('data-buzz', !!buzz)
+    if (buzz) motors[i].dataset.buzz = buzz.level
+    else delete motors[i].dataset.buzz
     pads[i].getWorldPosition(v)
     buzzRings[i].forEach((r, j) => {
       r.visible = !!buzz && view !== 'rear'
@@ -362,7 +370,7 @@ function step(dt: number) {
   const level = live ? shown?.level : found && e!.level !== 'none' ? e!.level : undefined
   coneMat.color.set(level ? COLOR[level] : 0xfaf6d8)
   coneMat.opacity = found || live ? 0.42 : 0.3
-  watch.color.set(shown ? COLOR[shown.level] : 0x0c1210)
+  watch.color.set(shown && ways.screen ? COLOR[shown.level] : 0x0c1210)
   // Lightning before the thunder. Kept soft, and skipped for reduced motion.
   sky.intensity = 2.1 + (e?.flash && !calm ? Math.exp(-Math.pow((clock - 0.35) * 5, 2)) * 1.6 : 0)
 }

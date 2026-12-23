@@ -30,18 +30,18 @@ export class Holder {
   }
 }
 
-const STAYS = 'No new buzz. It stays on the wrist.'
+const STAYS = 'No new alert.'
 const SIDES = { '-1': 'on the left', '0': 'on both sides', '1': 'on the right' }
 const LEVELS = { strong: 'Strong', gentle: 'Gentle' }
 
-/** One alert in one sentence, for a screen reader. */
-export const spoken = (a: Alert) => `${LEVELS[a.level]} alert. ${a.message}. ${a.detail}.`
+/** One alert in words, for the voice and for a screen reader. What it is comes first, because saying it all takes seconds. */
+export const spoken = (a: Alert) => `${a.message}. ${a.detail}. ${LEVELS[a.level]} alert.`
 
 /** What was decided and what the hiker gets, in words. */
 export function explain(seen: Seen[], { buzz, shown }: Now, heard: Heard[] = []): [decide: string, act: string] {
-  if (buzz) return [`${buzz.message}. ${buzz.detail}.`, `${LEVELS[buzz.level]} buzz ${SIDES[buzz.side]}.`]
+  if (buzz) return [`${buzz.message}. ${buzz.detail}.`, `${LEVELS[buzz.level]} alert ${SIDES[buzz.side]}.`]
   // A person gets one notice, even if they come closer or come back, so these words don't fit them.
-  if (shown && !isAboutPeople(shown)) return [`Already told: ${shown.message}. It buzzes again only if this gets stronger, or stops and comes back.`, STAYS]
+  if (shown && !isAboutPeople(shown)) return [`Already told: ${shown.message}. It tells you again only if this gets stronger, or stops and comes back.`, STAYS]
   const sure = seen.filter((s) => s.sure >= SURE), people = sure.filter((s) => s.kind === 'person')
   const why = sure.some((s) => s.kind === 'animal' && s.name !== 'bird') ? 'Maybe an animal. It waits for a second look.'
     : heard.some((h) => h.kind === 'rustle' && h.sure >= SURE) ? 'Rustling. It could be the wind, so it looks harder for 5 seconds.'
@@ -49,5 +49,5 @@ export function explain(seen: Seen[], { buzz, shown }: Now, heard: Heard[] = [])
     : sure.length ? 'A bird. It gives no alert for birds.'
     : seen.length ? 'Too unsure to warn about.'
     : 'Nothing to tell.'
-  return [why, shown ? STAYS : 'No buzz.']
+  return [why, shown ? STAYS : 'No alert.']
 }

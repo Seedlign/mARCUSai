@@ -25,10 +25,12 @@ docs/namer.md            the file format our own animal model must have
 docs/trials.md           how to run the test clips, and the format of the plan
 docs/listener.md         how the site hears, and the file format our own sound model must have
 docs/people.md           how the site tells new people from familiar ones, without faces
+docs/alerts.md           how an alert reaches the hiker: voice, vibration and screen
 docs/credits.md          source and licence of every model, clip and sound
 site/src/events.ts       the scripted situations and their wording
 site/src/main.ts         the page: situations, wrist screen, what the hiker is told
 site/src/alert.ts        what an alert is. The rules and the stories make them
+site/src/alerts/         the voice, and which ways are on. Never all off
 site/src/rules/          when the hiker is told something, and the simple alarms. docs/rules.md explains it
 site/src/stage/          the 3D scene. show(sightings, alert) acts out a real video, play(event) a scripted story
 site/src/world.ts        forest, people, animals and the clip

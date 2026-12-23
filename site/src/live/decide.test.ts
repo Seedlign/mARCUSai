@@ -36,22 +36,22 @@ test('from a look to an alert: near is strong, far is gentle, a bird and a perso
 })
 
 test('says what it decided and what the hiker feels', () => {
-  assert.deepEqual(why([], strong, strong), ['Bear behind. Left, close.', 'Strong buzz on the left.'])
-  assert.deepEqual(why([], { ...strong, side: 1, level: 'gentle' }, strong)[1], 'Gentle buzz on the right.')
-  assert.deepEqual(why([], { ...strong, side: 0 }, strong)[1], 'Strong buzz on both sides.')
+  assert.deepEqual(why([], strong, strong), ['Bear behind. Left, close.', 'Strong alert on the left.'])
+  assert.deepEqual(why([], { ...strong, side: 1, level: 'gentle' }, strong)[1], 'Gentle alert on the right.')
+  assert.deepEqual(why([], { ...strong, side: 0 }, strong)[1], 'Strong alert on both sides.')
 })
 
 test('says why it stays quiet', () => {
-  assert.deepEqual(why([], null, strong), ['Already told: Bear behind. It buzzes again only if this gets stronger, or stops and comes back.', 'No new buzz. It stays on the wrist.'])
-  assert.deepEqual(why([seen('animal', 0.3)], null, null), ['Too unsure to warn about.', 'No buzz.'])
+  assert.deepEqual(why([], null, strong), ['Already told: Bear behind. It tells you again only if this gets stronger, or stops and comes back.', 'No new alert.'])
+  assert.deepEqual(why([seen('animal', 0.3)], null, null), ['Too unsure to warn about.', 'No alert.'])
   assert.equal(why([seen('animal', 0.9, 0.6, 'bird')], null, null)[0], 'A bird. It gives no alert for birds.')
-  assert.deepEqual(why([seen('person'), seen('animal')], null, null), ['Maybe an animal. It waits for a second look.', 'No buzz.'])
+  assert.deepEqual(why([seen('person'), seen('animal')], null, null), ['Maybe an animal. It waits for a second look.', 'No alert.'])
   assert.equal(why([], null, null)[0], 'Nothing to tell.')
 })
 
 test('rustling makes it look harder, and it says so', () => {
   const rustle = [{ kind: 'rustle' as const, sure: 0.6 }]
-  assert.deepEqual(why([], null, null, rustle), ['Rustling. It could be the wind, so it looks harder for 5 seconds.', 'No buzz.'])
+  assert.deepEqual(why([], null, null, rustle), ['Rustling. It could be the wind, so it looks harder for 5 seconds.', 'No alert.'])
   assert.equal(why([seen('animal')], null, null, rustle)[0], 'Maybe an animal. It waits for a second look.')
   assert.equal(why([], null, null, [{ kind: 'rustle', sure: 0.3 }])[0], 'Nothing to tell.')
 })
@@ -68,13 +68,13 @@ test('someone new gives one gentle notice, and is quiet after that, even close b
 })
 
 test('says what it knows about people', () => {
-  assert.deepEqual(why([seen('person')], null, null), ["Someone. It can't tell yet if they are new.", 'No buzz.'])
+  assert.deepEqual(why([seen('person')], null, null), ["Someone. It can't tell yet if they are new.", 'No alert.'])
   const before = 'Someone it has seen before, by the colours of their clothes. It stays quiet.'
-  assert.deepEqual(why([seen('person')], null, null, [], 'familiar'), [before, 'No buzz.'])
+  assert.deepEqual(why([seen('person')], null, null, [], 'familiar'), [before, 'No alert.'])
   // The words follow what is on the wrist.
   const person: Alert = { level: 'gentle', side: 0, message: 'New person behind', detail: 'Far' }
-  assert.deepEqual(why([seen('person')], null, person, [], 'familiar'), [before, 'No new buzz. It stays on the wrist.'])
-  assert.deepEqual(why([seen('person')], null, person), ["Someone. It can't tell yet if they are new.", 'No new buzz. It stays on the wrist.'])
+  assert.deepEqual(why([seen('person')], null, person, [], 'familiar'), [before, 'No new alert.'])
+  assert.deepEqual(why([seen('person')], null, person), ["Someone. It can't tell yet if they are new.", 'No new alert.'])
   assert.match(why([seen('person')], null, strong, [], 'familiar')[0], /^Already told/)
 })
 
@@ -101,5 +101,5 @@ test('an alert that had to wait gets its full time on the wrist, even when the a
 })
 
 test('a screen reader gets the whole alert, with how strong it is', () => {
-  assert.equal(spoken(strong), 'Strong alert. Bear behind. Left, close.')
+  assert.equal(spoken(strong), 'Bear behind. Left, close. Strong alert.')
 })
