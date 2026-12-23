@@ -54,10 +54,11 @@ test('newer news about the same replaces the old', () => {
   v.end(); v.end()
   assert.deepEqual(v.words(), ['animal, far', 'animal, close', 'person'])
   // Also when the old one was still waiting.
+  v.voice.say(line('call'))
   v.voice.say(line('monkey, far', { about: 'monkey' }))
   v.voice.say(line('monkey, close', { ...urgent, about: 'monkey' }))
-  v.end(); v.end(); v.end()
-  assert.deepEqual(v.words().slice(3), ['monkey, close', 'person'])
+  v.end(); v.end()
+  assert.deepEqual(v.words().slice(3), ['call', 'monkey, close', 'call'])
 })
 
 test('it does not tell where something was a long time ago', () => {
