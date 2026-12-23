@@ -34,6 +34,12 @@ test('a voice this device does not have counts as off', () => {
   assert.equal(turn({ voice: true, vibration: false, screen: true }, 'screen', false), null)
 })
 
+test('a voice that comes later is still on after something else was turned off', () => {
+  const chosen = turn(all, 'vibration', false)!
+  assert.deepEqual(working(chosen, false), only('screen'))
+  assert.deepEqual(working(chosen, true), { ...all, vibration: false })
+})
+
 test('the screen steps in when the only voice disappears', () => {
   assert.deepEqual(working(only('voice'), false), only('screen'))
   assert.deepEqual(working(only('vibration'), false), only('vibration'))

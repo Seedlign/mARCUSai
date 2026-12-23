@@ -12,6 +12,7 @@ export function working(chosen: Ways, canSpeak: boolean): Ways {
 /** Turns one way on or off. `null` when that would leave none, so an alert always reaches the hiker. */
 export function turn(chosen: Ways, way: Way, canSpeak: boolean): Ways | null {
   const now = working(chosen, canSpeak)
-  const next = { ...now, [way]: !now[way] }
-  return WAYS.some((w) => next[w]) ? next : null
+  // A voice that comes back later is still wanted.
+  const next = { ...now, voice: chosen.voice, [way]: !now[way] }
+  return (next.voice && canSpeak) || next.vibration || next.screen ? next : null
 }
