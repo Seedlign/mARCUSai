@@ -9,8 +9,7 @@ export async function openOffline(): Promise<boolean> {
   try {
     // Without internet this fails, but the worker of the last time still helps.
     await navigator.serviceWorker.register('./sw.js').catch(async (e) => { if (!(await navigator.serviceWorker.getRegistration())) throw e })
-    const { active } = await navigator.serviceWorker.ready
-    if (active!.state !== 'activated') await new Promise((r) => active!.addEventListener('statechange', r, { once: true }))
+    await started()
     return true
   } catch (e) {
     console.error(e)
@@ -18,10 +17,27 @@ export async function openOffline(): Promise<boolean> {
   }
 }
 
-/** What is not on this device yet. */
-export async function missing(): Promise<Files> {
+/** A new worker writes its list before it counts as started, but the page hears about it earlier. */
+async function started() {
+  const registration = await navigator.serviceWorker.ready, active = registration.active!
+  if (active.state === 'activating') await new Promise((r) => active.addEventListener('statechange', r, { once: true }))
+  return registration
+}
+
+/**
+ * What is not on this device yet. `null` when the worker and this page are from different versions of the site.
+ * When they fit, files of older versions are removed. A big file that didn't change has the same name, so it stays.
+ */
+export async function missing(): Promise<Files | null> {
+  const worker = await started()
   const kept = await caches.open(KEPT)
   const files: Files = await (await kept.match(LIST))!.json()
+  const names = new Set([LIST, ...Object.keys(files)].map((f) => new URL(f, document.baseURI).href))
+  if (!names.has(import.meta.url)) return null
+  // An even newer version may be putting its files there right now.
+  if (worker.active?.state === 'activated' && !worker.installing && !worker.waiting) {
+    for (const { url } of await kept.keys()) if (!names.has(url)) await kept.delete(url)
+  }
   const there = await Promise.all(Object.keys(files).map((f) => kept.match(f)))
   return Object.fromEntries(Object.entries(files).filter((_, i) => !there[i]))
 }

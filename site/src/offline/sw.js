@@ -22,8 +22,7 @@ self.addEventListener('activate', (e) => {
     const kept = await caches.open(KEPT)
     // The page reads this list to know what is still missing.
     await kept.put(LIST, new Response(JSON.stringify(FILES)))
-    // Files of an older version. A big file that didn't change has the same name, so it stays.
-    for (const { url } of await kept.keys()) if (!fileOf(url) && url !== address(LIST)) await kept.delete(url)
+    // Files of an older version stay for now: a page of that version may still be open and need them.
     await self.clients.claim()
   })())
 })
@@ -35,16 +34,17 @@ self.addEventListener('fetch', (e) => {
     const page = fileOf(url === self.registration.scope ? address('index.html') : url)
     if (page) e.respondWith(newest(request, address(page)))
   // `no-store` is the page itself saving a file.
-  } else if (fileOf(url) && request.cache !== 'no-store') e.respondWith(keptFirst(e, url))
+  } else if (url.startsWith(address('assets/')) && request.cache !== 'no-store') e.respondWith(keptFirst(e, url))
 })
 
 /** The page itself can change under the same name, so the internet goes first. */
 async function newest(request, url) {
   const kept = await caches.match(url)
-  const online = fetch(request)
+  // The browser may have its own old copy, so it has to ask.
+  const online = fetch(request, { cache: 'no-cache' })
   if (!kept) return online
   const slow = new Promise((r) => setTimeout(r, PATIENCE_MS, kept))
-  return Promise.race([online.then((r) => (r.ok ? r : kept)).catch(() => kept), slow])
+  return Promise.race([online.then((r) => (r.status < 500 ? r : kept)).catch(() => kept), slow])
 }
 
 /** All other files get a new name when they change, so a kept one is always right. */
@@ -52,7 +52,7 @@ async function keptFirst(e, url) {
   const kept = await caches.match(url)
   if (kept) return kept
   const response = await fetch(e.request)
-  if (response.status === 200) {
+  if (response.status === 200 && fileOf(url)) {
     const copy = response.clone()
     // A full device can't keep it. The site still works online.
     e.waitUntil(caches.open(KEPT).then((c) => c.put(url, copy)).catch(() => {}))

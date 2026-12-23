@@ -57,7 +57,8 @@ Both models run inside the visitor's browser with ONNX Runtime Web, using WebGPU
 ## Note, 23 December 2026: how it works without internet (#16)
 
 - A small worker (`site/src/offline/sw.js`) keeps the page on the device at the first visit. The big files (AI models and the monkey clip, about 79 MB) are kept when someone first uses them, or all at once with the button "Save for use without internet".
-- After a new version, it removes old files. A model that didn't change isn't downloaded again.
+- With internet, the newest page opens. If the connection takes longer than 3 seconds, the kept one does.
+- A page that is still open when a new version comes out keeps working, and asks the visitor to reload. The new page removes the old files. A model that didn't change isn't downloaded again. If one did change, the site says what is missing instead of "Saved".
 - It only keeps the site's own files. Video, sound and results from a visitor are never kept.
 - The browser may still delete them when the device is full. Private windows forget them when they close.
 - IMP-002 was checked on a laptop in Chrome with the server switched off: the page opened again, and the AI found the animal in the monkey clip. Not checked: a real phone, Safari and Firefox.
