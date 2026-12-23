@@ -18,13 +18,17 @@ const NEEDED = ['trial', 'expected'], OPTIONAL = ['clip', 'sound', 'starts']
 /** Splits a comma-separated table into lines of cells. A cell in quotes can hold commas, new lines and doubled quotes. */
 function toLines(text: string): string[][] {
   const lines: string[][] = [[]]
-  // Each match is one cell and what ends it.
-  for (const [, quoted, plain, end] of text.replace(/^\uFEFF/, '').matchAll(/(?:"((?:[^"]|"")*)"|([^",\r\n][^,\r\n]*)?)(,|\r?\n|$)/g)) {
+  // One cell and what ends it. Each match starts where the last one stopped, so nothing is skipped.
+  const next = /(?:"((?:[^"]|"")*)"|([^",\r\n][^,\r\n]*)?)(,|\r?\n|$)/y
+  const table = text.replace(/^\uFEFF/, '')
+  for (;;) {
+    const found = next.exec(table)
+    if (!found) throw new PlanError(`Line ${lines.length} of the plan: a quote (") opens or closes in the wrong place.`)
+    const [, quoted, plain, end] = found
     lines.at(-1)!.push((quoted?.replaceAll('""', '"') ?? plain ?? '').trim())
-    if (end === '') break
+    if (end === '') return lines
     if (end !== ',') lines.push([])
   }
-  return lines
 }
 
 /** Reads the plan and checks all of it, so a mistake shows before a long run, not in the middle. */
@@ -39,6 +43,7 @@ export function readPlan(text: string, files: { has(name: string): boolean }): T
   lines.forEach((cells, i) => {
     if (!cells.some(Boolean)) return
     const wrong = (what: string) => new PlanError(`Line ${i + 2} of the plan: ${what}.`)
+    if (cells.slice(columns.length).some(Boolean)) throw wrong('it has more cells than there are columns. Put quotes around text with a comma')
     const cell = (name: string) => cells[columns.indexOf(name)] ?? ''
     const [trial, clip, sound, expected, starts] = [cell('trial'), cell('clip'), cell('sound'), cell('expected'), Number(cell('starts'))]
     if (!trial) throw wrong('it has no trial number')
@@ -46,7 +51,7 @@ export function readPlan(text: string, files: { has(name: string): boolean }): T
     if (!expected) throw wrong('it does not say what is expected')
     if (!clip && !sound) throw wrong('it needs a clip or a sound')
     for (const name of [clip, sound]) if (name && !files.has(name)) throw wrong(`"${name}" is not in the folder`)
-    if (!(starts >= 0)) throw wrong('"starts" must be a number of seconds')
+    if (!(starts >= 0 && Number.isFinite(starts))) throw wrong('"starts" must be a number of seconds')
     trials.push({ trial, clip, sound, starts, expected })
   })
   if (!trials.length) throw new PlanError('The plan has no trials.')

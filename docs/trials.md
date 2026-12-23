@@ -11,7 +11,7 @@ Runs the same clips through our AI and the simple alarms, and saves a table. It 
 1. Put all test clips and sounds in one folder, with a plan called `trials.csv`. Keep the folder out of the repo.
 2. In `site/`, run `npm run dev`. Open the address it shows in Chrome on a laptop, with `/trials.html` at the end.
 3. Choose the folder, then press Run. A mistake in the plan shows before anything runs.
-4. Press "Save the table".
+4. Press "Save the table". If you press Run or Choose first, the page warns you once that the table isn't saved.
 
 The files stay in the browser. On our test laptop it takes about 3 times as long as the clips themselves.
 
@@ -44,20 +44,25 @@ Two lines for each trial, one for each side: `our AI` and `simple alarms`. It re
 
 | Column | Meaning |
 |---|---|
+| `tested` | `our AI` or `simple alarms` |
 | `happened` | Every alert the hiker would get, with its second in the clip, or "Nothing". "Did not run" says why |
-| `waited_seconds` | From `starts` to the first alert after it. Empty if there was none |
+| `seconds_to_first_alert` | From `starts` to the first alert after it. **Any** alert counts, right or wrong, so read `happened` too. Empty if there was none |
 | `ms_per_look` | How long this device usually needed for one look, on top of the wait |
 | `chip` | `graphics`, or `main` for a device that can't use its graphics chip |
-| `note` | Something to know, such as a clip without sound |
+| `started` | When this run started, so two tables are never mixed up |
+| `note` | Something to know, such as a clip without sound, or that it can't name animals yet |
 
 It doesn't say who was right. The test plan decides that.
+
+- **Alerts before `starts` are in `happened` too.** They are false alarms, unless the plan says otherwise.
+- **An alert that is already going isn't given again** (`docs/rules.md`). So a simple alarm that rings all the time can have no time after `starts`.
+- **One bad clip doesn't stop the run.** If the AI itself stops, the page opens it again for the next trial.
 
 ## Why the comparison is fair
 
 - Both get the same pictures and the same sound, 5 times a second. That is about what the live site manages on a laptop.
 - Both go through the same rules.
 - Clip time is used, not the clock, so a slow computer gives the same decisions. Another device or browser can shrink the picture or calculate slightly differently, so run all trials on one.
-
 - Both hear the same sound. Our AI listens every 0.4 seconds, the loudness alarm every 0.2 seconds.
 
 Until our own sound model is there (#13), YAMNet's ready-made names stand in, and the table says so.

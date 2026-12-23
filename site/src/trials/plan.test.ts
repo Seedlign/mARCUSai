@@ -32,6 +32,10 @@ test('says which line is wrong, before anything runs', () => {
     [['1,bear.mp4,roar.wav,0,nothing'], /Line 2.*"roar\.wav"/],
     [['1,bear.mp4,,soon,nothing'], /Line 2.*starts/],
     [['1,bear.mp4,,-1,nothing'], /Line 2.*starts/],
+    [['1,bear.mp4,,Infinity,nothing'], /Line 2.*starts/],
+    [['1,bear.mp4,,0,strong, on the left'], /Line 2.*more cells/],
+    [['1,bear.mp4,,0,"strong" on the left'], /Line 2.*quote/],
+    [['1,bear.mp4,,0,nothing', '2,bear.mp4,,0,"never closed', '3,bear.mp4,,0,nothing'], /Line 3.*quote/],
   ]
   for (const [lines, says] of wrong) assert.throws(() => plan(...lines), says)
   assert.throws(() => readPlan('trial,clip\n1,bear.mp4', files), /column.*"expected"/)

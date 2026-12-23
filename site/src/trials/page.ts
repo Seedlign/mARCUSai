@@ -15,10 +15,30 @@ const PLAN = 'trials.csv'
 const files = new Map<string, File>()
 let trials: Trial[] = []
 let rows: Record<string, string | number>[] = []
-let finder: Promise<Finder> | null = null
-let listener: Promise<Listener> | null = null
+/** The table on the screen is nowhere else yet. */
+let unsaved = false
+let finder: Finder | null = null
+let listener: Listener | null = null
 
 const count = (n: number) => `${n} ${n === 1 ? 'trial' : 'trials'}`
+
+/** Gives both AIs, and opens one again when it broke. */
+async function ready(): Promise<[Finder, Listener]> {
+  if (finder?.broken) finder = (finder.close(), null)
+  if (listener?.broken) listener = (listener.close(), null)
+  return Promise.all([
+    (async () => (finder ??= await openFinder((part) => { bar.value = part })))(),
+    (async () => (listener ??= await openListener()))(),
+  ])
+}
+
+/** A long run makes the table, so the first press only warns. */
+function mayDrop(): boolean {
+  if (!unsaved) return true
+  unsaved = false
+  says.textContent = 'The table is not saved. Save it, or press again to throw it away.'
+  return false
+}
 
 function busy(on: boolean) {
   choose.disabled = on
@@ -45,7 +65,7 @@ function clear() {
   save.hidden = true
 }
 
-choose.onclick = () => folder.click()
+choose.onclick = () => { if (mayDrop()) folder.click() }
 folder.onchange = async () => {
   if (!folder.files?.length) return
   clear()
@@ -69,50 +89,54 @@ folder.onchange = async () => {
 }
 
 run.onclick = async () => {
+  if (!mayDrop()) return
   clear()
   busy(true)
   try {
     says.textContent = 'Loading the AI'
-    finder ??= openFinder((part) => { bar.value = part })
-    listener ??= openListener()
-    const [eyes, ears] = await Promise.all([finder, listener])
-    const started = new Date().toISOString()
-    let failed = 0
-    table.hidden = false
-    for (const [i, t] of trials.entries()) {
-      says.textContent = `Running ${i + 1} of ${trials.length}`
-      bar.value = i / trials.length
-      const keep = (who: string, happened: string, more: { waited?: number | null; ms?: number | null; note?: string }) => {
-        rows.push({ ...t, tested: who, happened, waited_seconds: more.waited ?? '', ms_per_look: more.ms ?? '', chip: eyes.chip, started, note: more.note ?? '' })
-        return happened
-      }
-      const result = await watch(t, files, eyes, ears).catch((e) => { console.error(e); return e instanceof Error ? e.message : String(e) })
-      if (typeof result === 'string') {
-        failed++
-        const why = `Did not run: ${result}`
-        keep('our AI', why, {})
-        keep('simple alarms', why, {})
-        show([['Trial', t.trial], ['Expected', t.expected], ['Our AI', why], ['Simple alarms', why]])
-        continue
-      }
-      const judge = (who: string, steps: Step[], ms: number | null, note: string) => {
-        const given = decideAll(steps)
-        return keep(who, inWords(given), { waited: waited(given, t.starts), ms, note })
-      }
-      const ai = judge('our AI', result.ai, result.msPerLook, ears.own ? '' : "Listens with YAMNet's ready-made names, not our own model")
-      const alarms = judge('simple alarms', result.alarms, null, result.note)
-      show([['Trial', t.trial], ['Expected', t.expected], ['Our AI', ai], ['Simple alarms', alarms]])
-    }
-    says.textContent = `${count(trials.length - failed)} done${failed ? `, ${failed} did not run` : ''}. The table is not saved yet.`
-    save.hidden = false
+    await ready()
   } catch (e) {
     console.error(e)
-    finder?.then((f) => f.close(), () => {})
-    listener?.then((l) => l.close(), () => {})
-    finder = null
-    listener = null
-    says.textContent = 'The AI stopped working. Run it again.'
+    says.textContent = "The AI didn't load. Check the internet connection, then run it again."
+    return busy(false)
   }
+  const started = new Date().toISOString()
+  let failed = 0
+  table.hidden = false
+  for (const [i, t] of trials.entries()) {
+    says.textContent = `Running ${i + 1} of ${trials.length}`
+    bar.value = i / trials.length
+    const keep = (tested: string, happened: string, more: { seconds?: number | null; ms?: number | null; notes?: string[] } = {}) => {
+      rows.push({
+        ...t, tested, happened, seconds_to_first_alert: more.seconds ?? '', ms_per_look: more.ms ?? '', chip: finder?.chip ?? '', started,
+        note: (more.notes ?? []).filter(Boolean).join('. '),
+      })
+      return happened
+    }
+    let words: [ai: string, alarms: string]
+    try {
+      const [eyes, ears] = await ready()
+      const { ai, alarms, msPerLook, note, names } = await watch(t, files, eyes, ears)
+      const judge = (tested: string, steps: Step[], ms: number | null, notes: string[]) => {
+        const given = decideAll(steps)
+        return keep(tested, inWords(given), { seconds: waited(given, t.starts), ms, notes })
+      }
+      words = [
+        judge('our AI', ai, msPerLook, [note, names ? '' : "It can't name animals yet", ears.own ? '' : "Listens with YAMNet's ready-made names, not our own model"]),
+        judge('simple alarms', alarms, null, [note]),
+      ]
+    } catch (e) {
+      // One bad clip never costs the other trials.
+      console.error(e)
+      failed++
+      const why = `Did not run: ${e instanceof Error ? e.message : String(e)}`
+      words = [keep('our AI', why), keep('simple alarms', why)]
+    }
+    unsaved = true
+    show([['Trial', t.trial], ['Expected', t.expected], ['Our AI', words[0]], ['Simple alarms', words[1]]])
+  }
+  says.textContent = `${count(trials.length - failed)} done${failed ? `, ${failed} did not run` : ''}. The table is not saved yet.`
+  save.hidden = false
   busy(false)
 }
 
@@ -120,5 +144,6 @@ save.onclick = () => {
   const url = URL.createObjectURL(new Blob(['\uFEFF', toCsv(rows)], { type: 'text/csv' }))
   Object.assign(document.createElement('a'), { href: url, download: `results-${String(rows[0].started).slice(0, 19).replaceAll(':', '-')}.csv` }).click()
   setTimeout(() => URL.revokeObjectURL(url), 1000)
+  unsaved = false
   says.textContent = 'Saved with your downloads.'
 }

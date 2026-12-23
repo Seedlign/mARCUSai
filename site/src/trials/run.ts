@@ -26,6 +26,6 @@ export const inWords = (given: Given[]) =>
 
 /** Seconds from `starts` to the first alert after it, or null if there was none. */
 export function waited(given: Given[], starts: number): number | null {
-  const first = given.find((g) => g.at >= starts * 1000)
-  return first ? Math.round(first.at - starts * 1000) / 1000 : null
+  const from = Math.round(starts * 1000), first = given.find((g) => g.at >= from)
+  return first ? (first.at - from) / 1000 : null
 }
