@@ -1,0 +1,19 @@
+# Credits and licences
+
+Every photo set, clip, sound and model that comes from someone else. Add a row in the same pull request that adds the file.
+
+| What | File | Made by | Licence | Source | Used for |
+|---|---|---|---|---|---|
+| MegaDetector V6, MIT YOLO variant (`MDV6-mit-yolov9-c`) | `site/src/vision/model/finder.onnx` | Microsoft AI for Good Lab | MIT, copy in `site/src/vision/model/LICENSE` | Weights: https://doi.org/10.5281/zenodo.15398270. ONNX file: Zenodo record 24915993 | Finds people and animals. Not trained by us |
+| ONNX Runtime Web 1.31.1 | installed by `npm ci` | Microsoft | MIT | https://www.npmjs.com/package/onnxruntime-web | Runs models in the browser |
+| Crab-eating macaque walking | `site/src/clips/macaque.webm`, unchanged | Bruce Cowan | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Crab_eating_macaque_walking.webm | Sample clip on the site. Never for training, and not a test clip |
+
+## The finder's licence
+
+Checked on 22 December 2026 on Microsoft's own pages:
+
+- The [README](https://github.com/microsoft/MegaDetector#readme) says each set of model weights has its own licence: MIT, Apache-2.0 or AGPL-3.0.
+- The [model list](https://github.com/microsoft/MegaDetector/blob/main/docs/model_zoo.md) gives `MDV6-mit-yolov9-c` as MIT.
+- One thing doesn't match: the Zenodo page for the weights says CC BY 4.0 for the whole record. Both licences allow our use if we credit Microsoft, and we do.
+
+To check that the model file is the right one, its SHA-256 is `c00ad2ae8213c1d108dfdb91269f9dbcf50590f70d902c1a29183829dac5d4e5`.

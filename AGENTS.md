@@ -9,10 +9,11 @@ Run these in `site/`.
 ```
 npm ci
 npm run dev        # also shows a Network address for a phone
+npm test           # logic tests, files named *.test.ts
 npm run build      # checks types, then builds. Run it before every pull request
 ```
 
-There are no tests yet. Whoever adds the first ones adds the command here.
+Tests use Node's own test runner, so there is nothing extra to install. A test imports files with the `.ts` ending.
 
 ## Layout
 
@@ -20,9 +21,12 @@ There are no tests yet. Whoever adds the first ones adds the command here.
 docs/prd/PRD-marcus.md   what we build, how it behaves, the module interfaces
 docs/adr/                why it is designed this way
 docs/workflow.md         how we work
+docs/credits.md          source and licence of every model, clip and sound
 site/src/events.ts       the scripted situations and their wording
 site/src/main.ts         scene, controls and simulation loop
 site/src/world.ts        forest, people, animals and the clip
+site/src/vision/         the finder: people and animals in a video frame
+site/src/live/           clip or webcam on the page, with the finder's boxes
 ```
 
 `rules` uses no AI, and must work without the site or the 3D scene.

@@ -1,0 +1,42 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { fit, toSightings } from './boxes.ts'
+
+// Rows are x1, y1, x2, y2, how sure, class (0 animal, 1 person, 2 vehicle), in the model's 640 px square.
+const rows = (...r: number[][]) => Float32Array.from(r.flat())
+
+test('a wide video fills the width and gets bars above and below', () => {
+  assert.deepEqual(fit(1920, 1080), { x: 0, y: 140, w: 640, h: 360 })
+})
+
+test('a tall video fills the height and gets bars left and right', () => {
+  assert.deepEqual(fit(1080, 1920), { x: 140, y: 0, w: 360, h: 640 })
+})
+
+test('boxes come back as fractions of the video, without the bars', () => {
+  const [s] = toSightings(rows([160, 230, 480, 410, 0.5, 0]), fit(1920, 1080))
+  assert.deepEqual(s, { kind: 'animal', sure: 0.5, box: { x: 0.25, y: 0.25, w: 0.5, h: 0.5 } })
+})
+
+test('people and animals are kept, vehicles are not', () => {
+  const found = toSightings(rows([0, 0, 64, 64, 0.5, 1], [0, 0, 64, 64, 0.5, 2], [0, 0, 64, 64, 0.5, 0]), fit(640, 640))
+  assert.deepEqual(found.map((s) => s.kind), ['person', 'animal'])
+})
+
+test('guesses under the cut-off are dropped', () => {
+  assert.equal(toSightings(rows([0, 0, 64, 64, 0.19, 0]), fit(640, 640)).length, 0)
+})
+
+test('a "person" that is really the grey bar is dropped', () => {
+  // Seen on a real tall clip of an empty path.
+  assert.equal(toSightings(rows([0, 0, 140, 640, 0.45, 1], [501, 0, 639, 639, 0.29, 1]), fit(1080, 1920)).length, 0)
+})
+
+test('a box that spills into the bar is cut at the edge of the video', () => {
+  const [s] = toSightings(rows([120, 0, 320, 320, 0.5, 1]), fit(1080, 1920))
+  assert.deepEqual(s.box, { x: 0, y: 0, w: 0.5, h: 0.5 })
+})
+
+test('nothing found gives an empty list', () => {
+  assert.deepEqual(toSightings(rows(), fit(1920, 1080)), [])
+})

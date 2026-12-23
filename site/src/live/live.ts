@@ -1,0 +1,130 @@
+import macaqueUrl from '../clips/macaque.webm?url'
+import type { Sighting } from '../vision/boxes'
+import { openFinder, type Finder } from '../vision/finder'
+import { SourceError, clip, webcam, type Open, type Source } from './source'
+import { isWeak, label, speed, summary } from './words'
+
+const $ = <T extends Element = HTMLElement>(s: string) => document.querySelector<T>(s)!
+const live = $('#live'), screen = $('#live-video'), frozen = $<HTMLCanvasElement>('#live-frozen')
+const boxes = $('#live-boxes'), says = $('#live-says'), pace = $('#live-pace'), bar = $<HTMLProgressElement>('#live-progress')
+const file = $<HTMLInputElement>('#live-file'), stop = $<HTMLButtonElement>('#live-stop')
+const choices = document.querySelectorAll<HTMLButtonElement>('[data-source]')
+
+/** Slower than this, boxes would trail behind a moving video, so we show the frame they belong to. */
+const SLOW_MS = 500
+/** The words change at most this often, so a screen reader can keep up. */
+const WORDS_MS = 1000
+
+let finder: Promise<Finder> | null = null
+let source: Source | null = null
+/** Goes up on every start and stop, so an older run knows it is over. */
+let run = 0
+
+function loadFinder() {
+  bar.hidden = false
+  finder ??= openFinder((part) => { bar.value = part }).catch((e) => { finder = null; throw e })
+  return finder.finally(() => { bar.hidden = true })
+}
+
+function draw(list: Sighting[]) {
+  boxes.replaceChildren(...list.map((s) => {
+    const el = document.createElement('div')
+    el.className = 'tag'
+    el.dataset.label = label(s)
+    el.toggleAttribute('data-weak', isWeak(s))
+    // No room for the label above a box that touches the top.
+    el.toggleAttribute('data-inside', s.box.y < 0.1)
+    Object.assign(el.style, { left: `${s.box.x * 100}%`, top: `${s.box.y * 100}%`, width: `${s.box.w * 100}%`, height: `${s.box.h * 100}%` })
+    return el
+  }))
+}
+
+function freeze(frame: ImageBitmap | null) {
+  frozen.hidden = !frame
+  if (!frame) return
+  Object.assign(frozen, { width: frame.width, height: frame.height })
+  frozen.getContext('2d')!.drawImage(frame, 0, 0)
+}
+
+function end(words: string) {
+  run++
+  source?.close()
+  source = null
+  screen.replaceChildren()
+  draw([])
+  freeze(null)
+  live.toggleAttribute('data-on', false)
+  choices.forEach((b) => b.setAttribute('aria-pressed', 'false'))
+  stop.hidden = true
+  bar.hidden = true
+  pace.textContent = ''
+  says.textContent = words
+}
+
+async function start(open: Open, button: HTMLButtonElement) {
+  end(open === webcam ? 'Waiting for the camera' : 'Opening the video')
+  const mine = run
+  const over = () => mine !== run
+  button.setAttribute('aria-pressed', 'true')
+  stop.hidden = false
+  try {
+    const opened = await open()
+    if (over()) return opened.close()
+    source = opened
+    screen.replaceChildren(opened.video)
+    live.style.setProperty('--shape', String(opened.video.videoWidth / opened.video.videoHeight))
+    live.toggleAttribute('data-on', true)
+    says.textContent = 'Loading the AI. The first time is a big download'
+    const eyes = await loadFinder()
+    if (over()) return
+    await watch(eyes, opened.video, over)
+  } catch (e) {
+    if (over()) return
+    if (e instanceof SourceError) return end(e.message)
+    console.error(e)
+    // Start again with a fresh finder next time.
+    finder?.then((f) => f.close(), () => {})
+    finder = null
+    end('The AI stopped working. Pick a video to try again.')
+  }
+}
+
+async function watch(eyes: Finder, video: HTMLVideoElement, over: () => boolean) {
+  const recent: number[] = []
+  let wordsAt = 0
+  for (;;) {
+    // Waits while the tab is hidden, so it never looks for nobody.
+    await new Promise(requestAnimationFrame)
+    if (over()) return
+    if (video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) continue
+    const began = performance.now()
+    const { sightings, frame } = await eyes.look(video)
+    if (over()) return frame.close()
+    const now = performance.now()
+    recent.push(now - began)
+    if (recent.length > 10) recent.shift()
+    const ms = recent.reduce((a, b) => a + b) / recent.length
+    live.style.setProperty('--shape', String(frame.width / frame.height))
+    freeze(ms > SLOW_MS ? frame : null)
+    frame.close()
+    draw(sightings)
+    if (now - wordsAt < WORDS_MS) continue
+    wordsAt = now
+    const words = summary(sightings)
+    if (says.textContent !== words) says.textContent = words
+    pace.textContent = speed(ms) + (eyes.chip === 'main' ? ". This browser can't use the graphics chip, so it is slow" : ', on this device')
+  }
+}
+
+for (const b of choices) {
+  b.onclick = () => {
+    if (b.dataset.source === 'file') file.click()
+    else start(b.dataset.source === 'webcam' ? webcam : clip(macaqueUrl), b)
+  }
+}
+file.onchange = () => {
+  const chosen = file.files?.[0]
+  file.value = ''
+  if (chosen) start(clip(chosen), $('[data-source="file"]'))
+}
+stop.onclick = () => end('Stopped')

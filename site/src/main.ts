@@ -379,7 +379,10 @@ for (let t = 0; t < at; t += 1 / 60) step(1 / 60)
 let last = performance.now()
 let visible = true
 new IntersectionObserver(([x]) => { visible = x.isIntersecting; last = performance.now() }).observe(canvas)
+// The finder shares the graphics chip, so the scene draws less often while it runs.
+const live = $('#live')
 renderer.setAnimationLoop((t) => {
+  if (live.hasAttribute('data-on') && t - last < 30) return
   const dt = Math.min(0.05, Math.max(0, (t - last) / 1000))
   last = t
   if (!visible) return

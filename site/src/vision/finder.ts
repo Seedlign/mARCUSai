@@ -1,0 +1,45 @@
+import { fit, type Sighting } from './boxes'
+import type { Chip, Reply } from './finder.worker'
+
+export interface Look {
+  sightings: Sighting[]
+  /** The exact picture that was looked at. Close it when done. */
+  frame: ImageBitmap
+}
+export interface Finder {
+  /** Which part of the device runs the model. The main chip is much slower. */
+  chip: Chip
+  look(video: HTMLVideoElement): Promise<Look>
+  close(): void
+}
+
+/** Loads the finder in the background, so the page never freezes. Nothing leaves the browser. */
+export function openFinder(onProgress: (part: number) => void): Promise<Finder> {
+  const worker = new Worker(new URL('./finder.worker.ts', import.meta.url), { type: 'module' })
+  const answer = <T extends Reply['type']>(type: T) => new Promise<Extract<Reply, { type: T }>>((resolve, reject) => {
+    worker.onerror = (e) => reject(new Error(e.message))
+    worker.onmessage = ({ data }: MessageEvent<Reply>) => {
+      if (data.type === 'progress') onProgress(data.part)
+      else if (data.type === 'failed') reject(new Error(data.reason))
+      else if (data.type === type) resolve(data as Extract<Reply, { type: T }>)
+    }
+  })
+  async function lookNow(video: HTMLVideoElement): Promise<Look> {
+    const { w, h } = fit(video.videoWidth, video.videoHeight)
+    const frame = await createImageBitmap(video, { resizeWidth: w, resizeHeight: h, resizeQuality: 'medium' })
+    const seen = answer('seen')
+    worker.postMessage(frame, [frame])
+    return seen
+  }
+  // One look at a time, so an answer always belongs to the video that asked.
+  let last: Promise<unknown> = Promise.resolve()
+  return answer('ready').then(({ chip }) => ({
+    chip,
+    look(video) {
+      const next = last.then(() => lookNow(video))
+      last = next.catch(() => {})
+      return next
+    },
+    close: () => worker.terminate(),
+  }), (e) => { worker.terminate(); throw e })
+}
