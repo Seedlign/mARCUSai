@@ -5,6 +5,7 @@ import type { Alert } from './alert'
 import { EVENTS, alertOf, type TrailEvent } from './events'
 import { explain, toSeen } from './live/decide'
 import { openLive, stopLive } from './live/live'
+import { summary } from './live/words'
 import { Rules } from './rules/rules'
 import { VIEWS, clear, holdAt, play, setView, show, type Beat, type View } from './stage/stage'
 
@@ -120,6 +121,8 @@ openLive({
     if (alert) {
       given = { alert, at: now }
       vibrate(alert)
+      // The words come once a second, but never later than the buzz.
+      this.said(summary(list), list)
     } else if (!known) given = null
     show(list, given?.alert ?? null)
     showDevice(known, WATCHING)
