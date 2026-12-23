@@ -16,27 +16,36 @@ export type Open = () => Promise<Source>
 /** A problem the visitor can do something about, in words they can read. */
 export class SourceError extends Error {}
 
+/** One of our own clips, whole. So it plays without internet once it is on this device. */
+async function get(address: string): Promise<Blob> {
+  const response = await fetch(address)
+  if (!response.ok) throw new Error(`The clip did not load (${response.status})`)
+  return response.blob()
+}
+
 const element = () => Object.assign(document.createElement('video'), { muted: true, playsInline: true, loop: true })
 
 export const clip = (from: string | File): Open => async () => {
+  const file = typeof from === 'string' ? await get(from).catch((e) => {
+    console.error(e)
+    throw new SourceError("The clip didn't load. Check the internet connection, then try again.")
+  }) : from
   const video = element()
-  const url = typeof from === 'string' ? from : URL.createObjectURL(from)
+  const url = URL.createObjectURL(file)
   const close = () => {
     video.removeAttribute('src')
     video.load()
-    if (typeof from !== 'string') URL.revokeObjectURL(url)
+    URL.revokeObjectURL(url)
   }
-  // A clip of our own comes over the internet, so that is what can go wrong with it.
-  const ours = typeof from === 'string'
   video.src = url
   try {
     await video.play()
     if (!video.videoWidth) throw new Error('no picture')
   } catch {
     close()
-    throw new SourceError(ours ? "The clip didn't load. Check the internet connection, then try again." : "This browser can't play that video. Try an MP4 or WebM file.")
+    throw new SourceError("This browser can't play that video. Try an MP4 or WebM file.")
   }
-  return { video, close, sound: () => earFor(video, from), trouble: () => (video.error ? { kind: 'broken', why: "This video can't be read any further. Try another one." } : null) }
+  return { video, close, sound: () => earFor(video, file), trouble: () => (video.error ? { kind: 'broken', why: "This video can't be read any further. Try another one." } : null) }
 }
 
 export const webcam: Open = async () => {
