@@ -29,13 +29,14 @@ The PRD doesn't answer these. Each one is a named number or a short line in the 
 |---|---|
 | When do we believe it? | From 0.5. Below that, a call is "possible" and an animal gives nothing |
 | Is one look enough? | No. An animal must be there in two looks in a row, at most 5 seconds apart. On a practice clip, one look called a rock an animal. It costs about 0.2 seconds on a laptop |
-| It has no name yet? | It waits until our namer has looked twice, which are the same two looks. If a name comes later, the hiker is told once more, with the name |
+| It has no name yet? | It waits until our namer has looked at it twice, usually the same two looks. An animal that moves fast is hard to follow, so after three looks in a row the hiker is told "Animal behind". If a name comes later, the hiker is told once more, with the name |
 | Far in one look and near in the next? | The newest look decides |
 | Does the same alert repeat? | No. Only when it gets stronger, when it comes back after more than 10 seconds, or when an animal was only far for more than 10 seconds and comes close again |
 | A weaker call after a strong one? | It's the end of the same call, so nothing |
 | Two things at once? | Strong before gentle. Then call, animal, failure, person, "something nearby" |
 | How close together? | 3 seconds apart, unless the next one is stronger. It waits up to 5 seconds, then it's dropped. A notice about someone new waits for as long as someone is in view, because it comes only once |
 | Only rustling, nothing seen? | Nothing. It could be the wind |
+| It had a name, and now it's just "animal"? | The same animal, so nothing new |
 | Someone who may be new or familiar? | Nothing, until it's sure. `docs/people.md` explains how it tells |
 
 ## How to use it

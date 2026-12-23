@@ -12,7 +12,7 @@ export interface Seen {
   name?: string
   /** 'new' once for each person, the first time they are seen. Leave it out if nobody checked. */
   met?: 'new' | 'familiar'
-  /** An animal our namer has not looked at often enough. The look counts, but the hiker is not told yet. */
+  /** An animal our namer has not looked at often enough. The look counts, but the hiker is told a little later. */
   checking?: boolean
 }
 
@@ -31,6 +31,8 @@ export const SURE = 0.5
 const NEW_PERSON = 'New person behind', NEW_PEOPLE = 'New people behind'
 /** Whether an alert is about someone new. They get one notice, so nothing about them comes a second time. */
 export const isAboutPeople = ({ message }: Alert) => message === NEW_PERSON || message === NEW_PEOPLE
+/** So many looks in a row wait for a name at most. An animal that moves fast is hard to follow, and may never get one. */
+const WAIT_FOR_NAME = 2
 /** All in milliseconds. */
 /** How long something still counts after it was last seen or heard. Sounds and pictures don't arrive together. */
 const CLUE_LASTS = 5000
@@ -70,6 +72,8 @@ export class Rules {
   private personAt = -Infinity
   /** When the look before this one was, if it was sure about an animal. */
   private animalAt = -Infinity
+  /** How many looks in a row had an animal without a name yet. */
+  private unnamed = 0
   private last = { at: -Infinity, strength: 0 }
 
   /**
@@ -80,6 +84,7 @@ export class Rules {
   decide(seen: Seen[] | null, heard: Heard[] | null, now: number): Alert | null {
     for (const [key, s] of this.going) if (now - s.at > GONE_AFTER) this.going.delete(key)
     if (seen?.some((s) => s.kind === 'person' && s.sure >= SURE)) this.personAt = now
+    this.unnamed = !seen?.some((s) => isSureAnimal(s) && s.checking) ? 0 : now - this.animalAt > CLUE_LASTS ? 1 : this.unnamed + 1
     this.listen(!!seen, heard ?? [], now)
     this.look(seen ?? [], now)
     this.animalAt = seen?.some(isSureAnimal) ? now : -Infinity
@@ -127,7 +132,7 @@ export class Rules {
       } else if (name === 'bird') continue
       else if (sure >= SURE) {
         // One look can be a mistake, such as a rock. The next one follows quickly.
-        if (checking || now - this.animalAt > CLUE_LASTS) continue
+        if (now - this.animalAt > CLUE_LASTS || (checking && this.unnamed <= WAIT_FOR_NAME)) continue
         const called = name ?? 'animal'
         this.note(called, 'animal', { level: near ? 'strong' : 'gentle', side, message: `${called[0].toUpperCase()}${called.slice(1)} behind`, detail }, now)
       } else if (now - this.rustledAt <= CLUE_LASTS) {
@@ -150,16 +155,17 @@ export class Rules {
     if (before?.at === now && before.alert.level === 'strong' && !strong) return
     const { toldAt, strongAt } = before ?? { toldAt: -Infinity, strongAt: now }
     // Only far for a long time, so coming close is news again.
-    const told = Math.min(before?.told ?? 0, now - strongAt > GONE_AFTER ? STRENGTH.gentle : STRENGTH.strong)
+    const told = Math.min(key === 'animal' ? this.toldAnimal() : before?.told ?? 0, now - strongAt > GONE_AFTER ? STRENGTH.gentle : STRENGTH.strong)
     this.going.set(key, { what, alert, at: now, told, toldAt, strongAt: strong ? now : strongAt })
   }
 
+  /** How strongly the hiker knows about any animal. One without a name may be one they already know about. */
+  private toldAnimal = () => Math.max(0, ...[...this.going.values()].map((s) => (s.what === 'animal' ? s.told : 0)))
+
   /** Everything going on, and how strongly the hiker knows about it. */
   private all() {
-    const all = [...this.going]
-    // An animal without a name may be one the hiker already knows about.
-    const toldAnimal = Math.max(0, ...all.map(([, s]) => (s.what === 'animal' ? s.told : 0)))
-    return all.map(([key, s]) => ({ s, strength: STRENGTH[s.alert.level], told: key === 'animal' || key === 'nearby' ? Math.max(s.told, toldAnimal) : s.told }))
+    const toldAnimal = this.toldAnimal()
+    return [...this.going].map(([key, s]) => ({ s, strength: STRENGTH[s.alert.level], told: key === 'animal' || key === 'nearby' ? Math.max(s.told, toldAnimal) : s.told }))
   }
 
   private pick(now: number): Alert | null {
