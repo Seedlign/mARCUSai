@@ -34,7 +34,7 @@ test('a gentle one waits, and an urgent one goes first', () => {
   v.voice.say(line('call', urgent))
   assert.deepEqual(v.words(), ['bear', 'call'])
   v.end(); v.end(); v.end()
-  assert.deepEqual(v.words(), ['bear', 'call', 'bear', 'camera'])
+  assert.deepEqual(v.words(), ['bear', 'call', 'camera', 'bear'])
   assert.deepEqual(v.read, [])
 })
 
@@ -105,6 +105,32 @@ test('a weaker one does not take the place of an urgent one that waits', () => {
   v.voice.say(line('monkey, far', { instead: ['animal'] }))
   v.end(); v.end(); v.end()
   assert.deepEqual(v.words(), ['animal, close', 'call', 'animal, close', 'monkey, far'])
+})
+
+test('a repeat never makes an alert too old that nobody heard yet', () => {
+  const v = open()
+  v.voice.say(line('bear', urgent))
+  mock.timers.tick(3000)
+  v.voice.say(line('person'))
+  mock.timers.tick(1800)
+  v.voice.say(line('call', urgent))
+  mock.timers.tick(6000)
+  v.end()
+  assert.deepEqual(v.words(), ['bear', 'call', 'person'])
+  mock.timers.tick(6000)
+  v.end()
+  assert.equal(v.words().length, 3)
+})
+
+test('one that was cut off before it made a sound goes first', () => {
+  const v = open()
+  v.pretend.works = false
+  v.voice.say(line('bear', urgent))
+  v.voice.say(line('person'))
+  v.pretend.works = true
+  v.voice.say(line('call', urgent))
+  v.end(); v.end(); v.end()
+  assert.deepEqual(v.words(), ['bear', 'call', 'bear', 'person'])
 })
 
 test('one that never starts is tried once more, then read, with all that waits', () => {

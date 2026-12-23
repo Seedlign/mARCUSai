@@ -20,11 +20,13 @@ export const OLD_MS = 10000, OLD_URGENT_MS = 15000
 /** A second try soon after the first can fail for the same reason. */
 export const RETRY_MS = 500
 
-type Waiting = Line & { at: number; tries: number }
+/** `heard`: it was said at least in part. */
+type Waiting = Line & { at: number; tries: number; heard: boolean }
 
 /**
  * Says alerts out loud, one after the other. It keeps its own list, because the browser's list forgets
- * everything when something urgent goes first. What it can't say goes to `read`, so nothing gets lost.
+ * everything when something urgent goes first. What it can't say goes to `read`, so nothing gets lost
+ * unless it is too old.
  */
 export class Voice {
   private waiting: Waiting[] = []
@@ -66,11 +68,11 @@ export class Voice {
     // A weaker one never takes the place of an urgent one that was not said yet.
     const replaces = (w: Line) => (w.about === line.about || line.instead.includes(w.about)) && (line.urgent || !w.urgent)
     this.waiting = this.waiting.filter((w) => !replaces(w))
-    const next = { ...line, at: Date.now(), tries: 0 }
+    const next = { ...line, at: Date.now(), tries: 0, heard: false }
     if (!line.urgent) this.waiting.push(next)
     else {
-      // What it cuts off comes back after it, unless this is newer news about the same.
-      if (this.now && !replaces(this.now)) this.waiting.unshift(this.now)
+      // What it cuts off comes back later, unless this is newer news about the same. Alerts that nobody heard yet go before it.
+      if (this.now && !replaces(this.now)) this.now.heard ? this.waiting.push(this.now) : this.waiting.unshift(this.now)
       this.waiting.unshift(next)
       this.quiet()
     }
@@ -118,7 +120,7 @@ export class Voice {
     words.lang = this.voice!.lang
     // An older one can still answer after it was cut off.
     const mine = (then: () => void) => () => { if (this.saying === words) { clearTimeout(this.timer); then() } }
-    words.onstart = mine(() => { this.timer = setTimeout(mine(() => { this.quiet(); this.next() }), END_MS) })
+    words.onstart = mine(() => { line.heard = true; this.timer = setTimeout(mine(() => { this.quiet(); this.next() }), END_MS) })
     words.onend = mine(() => this.next())
     words.onerror = mine(() => this.failed(line))
     this.timer = setTimeout(mine(() => this.failed(line)), START_MS)
