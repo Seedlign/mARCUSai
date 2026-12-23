@@ -6,6 +6,8 @@ export interface Sighting {
   /** Fractions of the video frame, from the top left. */
   box: Box
 }
+/** Below this the finder is more likely wrong than right by its own score, so we say "maybe". */
+export const isWeak = (s: Sighting) => s.sure < 0.5
 export interface Box { x: number; y: number; w: number; h: number }
 
 /** The finder only takes a square of this many pixels. */

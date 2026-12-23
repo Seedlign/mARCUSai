@@ -1,8 +1,8 @@
 import macaqueUrl from '../clips/macaque.webm?url'
-import type { Sighting } from '../vision/boxes'
+import { isWeak, type Sighting } from '../vision/boxes'
 import { openFinder, type Finder } from '../vision/finder'
 import { SourceError, clip, webcam, type Open, type Source } from './source'
-import { isWeak, label, speed, summary } from './words'
+import { label, speed, summary } from './words'
 
 const $ = <T extends Element = HTMLElement>(s: string) => document.querySelector<T>(s)!
 const live = $('#live'), screen = $('#live-video'), frozen = $<HTMLCanvasElement>('#live-frozen')
@@ -14,6 +14,17 @@ const choices = document.querySelectorAll<HTMLButtonElement>('[data-source]')
 const SLOW_MS = 500
 /** The words change at most this often, so a screen reader can keep up. */
 const WORDS_MS = 1000
+
+/** Told what happens, so the page can act it out. */
+export interface Watcher {
+  started(): void
+  /** After every look. */
+  saw(list: Sighting[]): void
+  /** The same in words, at most once a second. */
+  said(words: string): void
+  ended(): void
+}
+let watcher: Watcher
 
 let finder: Promise<Finder> | null = null
 let source: Source | null = null
@@ -46,8 +57,9 @@ function freeze(frame: ImageBitmap | null) {
   frozen.getContext('2d')!.drawImage(frame, 0, 0)
 }
 
-function end(words: string) {
+export function stopLive(words = 'The video stays on this device.') {
   run++
+  const was = live.hasAttribute('data-on')
   source?.close()
   source = null
   screen.replaceChildren()
@@ -59,10 +71,11 @@ function end(words: string) {
   bar.hidden = true
   pace.textContent = ''
   says.textContent = words
+  if (was) watcher.ended()
 }
 
 async function start(open: Open, button: HTMLButtonElement) {
-  end(open === webcam ? 'Waiting for the camera' : 'Opening the video')
+  stopLive(open === webcam ? 'Waiting for the camera' : 'Opening the video')
   const mine = run
   const over = () => mine !== run
   button.setAttribute('aria-pressed', 'true')
@@ -74,18 +87,20 @@ async function start(open: Open, button: HTMLButtonElement) {
     screen.replaceChildren(opened.video)
     live.style.setProperty('--shape', String(opened.video.videoWidth / opened.video.videoHeight))
     live.toggleAttribute('data-on', true)
-    says.textContent = 'Loading the AI. The first time is a big download'
+    watcher.started()
+    says.textContent = 'Loading the AI'
     const eyes = await loadFinder()
     if (over()) return
+    says.textContent = 'Looking at the video'
     await watch(eyes, opened.video, over)
   } catch (e) {
     if (over()) return
-    if (e instanceof SourceError) return end(e.message)
+    if (e instanceof SourceError) return stopLive(e.message)
     console.error(e)
     // Start again with a fresh finder next time.
     finder?.then((f) => f.close(), () => {})
     finder = null
-    end('The AI stopped working. Pick a video to try again.')
+    stopLive('The AI stopped working. Pick a video to try again.')
   }
 }
 
@@ -108,12 +123,16 @@ async function watch(eyes: Finder, video: HTMLVideoElement, over: () => boolean)
     freeze(ms > SLOW_MS ? frame : null)
     frame.close()
     draw(sightings)
+    watcher.saw(sightings)
     if (now - wordsAt < WORDS_MS) continue
     wordsAt = now
-    const words = summary(sightings)
-    if (says.textContent !== words) says.textContent = words
+    watcher.said(summary(sightings))
     pace.textContent = speed(ms) + (eyes.chip === 'main' ? ". This browser can't use the graphics chip, so it is slow" : ', on this device')
   }
+}
+
+export function openLive(w: Watcher) {
+  watcher = w
 }
 
 for (const b of choices) {
@@ -127,4 +146,4 @@ file.onchange = () => {
   file.value = ''
   if (chosen) start(clip(chosen), $('[data-source="file"]'))
 }
-stop.onclick = () => end('Stopped')
+stop.onclick = () => stopLive()

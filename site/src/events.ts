@@ -1,4 +1,6 @@
-export type Level = 'strong' | 'gentle' | 'none'
+import type { Alert } from './alert'
+
+export type Level = Alert['level'] | 'none'
 export type Actor = 'caller' | 'boar' | 'friends' | 'passer' | 'bird' | 'monkey' | 'hidden'
 
 /** Every outcome here is scripted. Real results must come from the trained models. */
@@ -114,3 +116,9 @@ export const EVENTS: TrailEvent[] = [
     message: 'Camera blocked', detail: 'Still listening',
   },
 ]
+
+/** What the hiker gets from a story, or nothing. */
+export function alertOf(e: TrailEvent): Alert | null {
+  const { level, side, message, detail, blocked } = e
+  return level === 'none' ? null : { level, side, message, detail, blocked }
+}
