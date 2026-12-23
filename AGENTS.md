@@ -24,6 +24,7 @@ docs/workflow.md         how we work
 docs/namer.md            the file format our own animal model must have
 docs/trials.md           how to run the test clips, and the format of the plan
 docs/listener.md         how the site hears, and the file format our own sound model must have
+docs/people.md           how the site tells new people from familiar ones, without faces
 docs/credits.md          source and licence of every model, clip and sound
 site/src/events.ts       the scripted situations and their wording
 site/src/main.ts         the page: situations, wrist screen, what the hiker is told
@@ -33,6 +34,7 @@ site/src/stage/          the 3D scene. show(sightings, alert) acts out a real vi
 site/src/world.ts        forest, people, animals and the clip
 site/src/vision/         the finder: people and animals in a video frame, which side and how near. The namer: which animal
 site/src/hearing/        the listener: calls for help and rustling, and which side
+site/src/company/        remembers people by the colours of their clothes, in memory only
 site/src/live/           runs the finder and the listener on a clip or webcam and tells the page what they found
 site/src/trials/         the page trials.html: test clips through our AI and the simple alarms, saved as a table
 training/sound/          makes the site's sound model file from Google's
