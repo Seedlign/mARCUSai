@@ -1,4 +1,7 @@
 import macaqueUrl from '../clips/macaque.webm?url'
+import { openListener, type Listener } from '../hearing/listener'
+import { EVERY_MS } from '../hearing/sounds'
+import type { Heard } from '../rules/rules'
 import { isWeak, type Sighting } from '../vision/boxes'
 import { openFinder, type Finder } from '../vision/finder'
 import { SourceError, clip, webcam, type Open, type Source } from './source'
@@ -18,15 +21,22 @@ const WORDS_MS = 1000
 /** Told what happens, so the page can act it out. */
 export interface Watcher {
   started(): void
-  /** After every look. */
-  saw(list: Sighting[]): void
+  /** After every look, with what was heard since the last one. */
+  saw(list: Sighting[], sounds: Sounds): void
   /** The same in words, at most once a second. */
-  said(words: string, list: Sighting[]): void
+  said(words: string, list: Sighting[], heard: Heard[]): void
   ended(): void
+}
+export interface Sounds {
+  /** null when the microphone doesn't work. */
+  heard: Heard[] | null
+  /** False while the sound AI loads, and for a video without sound. */
+  listening: boolean
 }
 let watcher: Watcher
 
 let finder: Promise<Finder> | null = null
+let listener: Promise<Listener> | null = null
 let source: Source | null = null
 /** Goes up on every start and stop, so an older run knows it is over. */
 let run = 0
@@ -57,7 +67,7 @@ function freeze(frame: ImageBitmap | null) {
   frozen.getContext('2d')!.drawImage(frame, 0, 0)
 }
 
-export function stopLive(words = 'The video stays on this device.') {
+export function stopLive(words = 'Video and sound stay on this device.') {
   run++
   const was = live.hasAttribute('data-on')
   source?.close()
@@ -75,7 +85,7 @@ export function stopLive(words = 'The video stays on this device.') {
 }
 
 async function start(open: Open, button: HTMLButtonElement) {
-  stopLive(open === webcam ? 'Waiting for the camera' : 'Opening the video')
+  stopLive(open === webcam ? 'Waiting for the camera and microphone' : 'Opening the video')
   const mine = run
   const over = () => mine !== run
   button.setAttribute('aria-pressed', 'true')
@@ -92,7 +102,9 @@ async function start(open: Open, button: HTMLButtonElement) {
     const eyes = await loadFinder()
     if (over()) return
     says.textContent = 'Looking at the video'
-    await watch(eyes, opened.video, over)
+    const sounds: Sounds & { note: string } = { heard: [], listening: false, note: '' }
+    hear(opened, sounds, over)
+    await watch(eyes, opened.video, sounds, over)
   } catch (e) {
     if (over()) return
     if (e instanceof SourceError) return stopLive(e.message)
@@ -104,8 +116,38 @@ async function start(open: Open, button: HTMLButtonElement) {
   }
 }
 
-async function watch(eyes: Finder, video: HTMLVideoElement, over: () => boolean) {
+/** Listens next to the looking, never in its way. Without sound the looking goes on. */
+async function hear(from: Source, sounds: Sounds & { note: string }, over: () => boolean) {
+  try {
+    sounds.note = 'Getting ready to listen'
+    const ear = await from.sound()
+    if (over()) return
+    if (typeof ear === 'string') {
+      sounds.note = ear
+      return
+    }
+    const ears = await (listener ??= openListener())
+    for (; !over(); await new Promise((r) => setTimeout(r, EVERY_MS))) {
+      if (document.hidden) continue
+      const sound = ear()
+      const heard = sound && await ears.listen(sound)
+      sounds.listening = !!sound
+      sounds.note = sound ? 'It listens too' : "The microphone doesn't work, so it only looks"
+      sounds.heard = heard && [...(sounds.heard ?? []), ...heard]
+    }
+  } catch (e) {
+    if (over()) return
+    console.error(e)
+    listener?.then((l) => l.close(), () => {})
+    listener = null
+    Object.assign(sounds, { heard: [], listening: false, note: "The sound AI didn't work, so it only looks" })
+  }
+}
+
+async function watch(eyes: Finder, video: HTMLVideoElement, sounds: Sounds & { note: string }, over: () => boolean) {
   const recent: number[] = []
+  /** Heard since the last words. */
+  let lately: Heard[] = []
   let wordsAt = 0
   for (;;) {
     // Waits while the tab is hidden, so it never looks for nobody.
@@ -123,11 +165,15 @@ async function watch(eyes: Finder, video: HTMLVideoElement, over: () => boolean)
     freeze(ms > SLOW_MS ? frame : null)
     frame.close()
     draw(sightings)
-    watcher.saw(sightings)
+    const { heard, listening, note } = sounds
+    if (heard) sounds.heard = []
+    lately.push(...(heard ?? []))
+    watcher.saw(sightings, { heard, listening })
     if (now - wordsAt < WORDS_MS) continue
     wordsAt = now
-    watcher.said(summary(sightings), sightings)
-    pace.textContent = speed(ms) + (eyes.chip === 'main' ? ". This browser can't use the graphics chip, so it is slow" : ', on this device')
+    watcher.said(summary(sightings, lately), sightings, lately)
+    lately = []
+    pace.textContent = `${speed(ms)}${eyes.chip === 'main' ? ". This browser can't use the graphics chip, so it is slow" : ', on this device'}. ${note}`
   }
 }
 

@@ -5,8 +5,10 @@ Every photo set, clip, sound and model that comes from someone else. Add a row i
 | What | File | Made by | Licence | Source | Used for |
 |---|---|---|---|---|---|
 | MegaDetector V6, MIT YOLO variant (`MDV6-mit-yolov9-c`) | `site/src/vision/model/finder.onnx` | Microsoft AI for Good Lab | MIT, copy in `site/src/vision/model/LICENSE` | Weights: https://doi.org/10.5281/zenodo.15398270. ONNX file: Zenodo record 24915993 | Finds people and animals. Not trained by us |
+| YAMNet | `site/src/hearing/model/yamnet.onnx`, changed: we saved Google's weights as one ONNX file | Google | Apache 2.0, copy in `site/src/hearing/model/LICENSE` | Weights: https://storage.googleapis.com/audioset/yamnet.h5. Code: https://github.com/tensorflow/models/tree/master/research/audioset/yamnet | Hears sounds, and gives our own sound model something to learn from. Not trained by us |
 | ONNX Runtime Web 1.31.1 | installed by `npm ci` | Microsoft | MIT | https://www.npmjs.com/package/onnxruntime-web | Runs models in the browser |
 | Crab-eating macaque walking | `site/src/clips/macaque.webm`, unchanged | Bruce Cowan | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Crab_eating_macaque_walking.webm | Sample clip on the site. Never for training, and not a test clip |
+| Walking along Rokuwatari Path, Osaka | One frame of it is in `docs/screenshots/hear-call-laptop.png` and `hear-call-phone.png` | Shironsilentpond | CC BY 4.0 | https://commons.wikimedia.org/wiki/File:Walking_along_Rokuwatari_Path_at_the_foot_of_Mt_Nijozan_Osaka_Japan_June2025.webm | Practice only. The clip itself is not in the repo |
 
 ## The finder's licence
 
@@ -17,3 +19,9 @@ Checked on 22 December 2026 on Microsoft's own pages:
 - One thing doesn't match: the Zenodo page for the weights says CC BY 4.0 for the whole record. Both licences allow our use if we credit Microsoft, and we do.
 
 To check that the model file is the right one, its SHA-256 is `c00ad2ae8213c1d108dfdb91269f9dbcf50590f70d902c1a29183829dac5d4e5`.
+
+## The sound model's licence
+
+Checked on 23 December 2026: the [licence of the repository](https://github.com/tensorflow/models/blob/master/LICENSE) puts everything in `/research`, where YAMNet is, under Apache 2.0. The weights are on Google's own storage, linked from YAMNet's README there.
+
+SHA-256 of the weights: `13c3308955bbfaef262f175ac9c40e47b134573a93984f009220dd7cc12a1744`. Of our file: `6cc89376560f04ba77b5511134b3c9a808c5387af9cd90efafa0e274c0693c4e`.

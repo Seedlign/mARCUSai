@@ -13,7 +13,7 @@ Runs the same clips through our AI and the simple alarms, and saves a table. It 
 3. Choose the folder, then press Run. A mistake in the plan shows before anything runs.
 4. Press "Save the table".
 
-The files stay in the browser. On our test laptop it takes 2.5 to 3 times as long as the clips themselves.
+The files stay in the browser. On our test laptop it takes about 3 times as long as the clips themselves.
 
 ## The plan: `trials.csv`
 
@@ -33,6 +33,8 @@ trial,clip,sound,starts,expected
 | `sound` | Played instead of the clip's own sound. Leave it out to use the clip's own |
 | `starts` | The second when the thing to notice starts. Empty is 0 |
 | `expected` | What should happen, in the test plan's words |
+
+Record two channels to test left and right. The clip looks backwards, so the left channel is on the hiker's right.
 
 A trial lasts as long as its clip. **Let the clip go on for at least 5 seconds after the thing starts**, because an alert can wait for its turn for that long (`docs/rules.md`).
 
@@ -56,4 +58,6 @@ It doesn't say who was right. The test plan decides that.
 - Both go through the same rules.
 - Clip time is used, not the clock, so a slow computer gives the same decisions. Another device or browser can shrink the picture or calculate slightly differently, so run all trials on one.
 
-Our AI only looks for now. Until it can listen (#15), it gives no alert for sounds, and the table says so.
+- Both hear the same sound. Our AI listens every 0.4 seconds, the loudness alarm every 0.2 seconds.
+
+Until our own sound model is there (#13), YAMNet's ready-made names stand in, and the table says so.

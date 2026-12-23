@@ -50,3 +50,16 @@ test('speed is easy to read, fast or slow', () => {
   assert.equal(speed(1000), '1 look a second')
   assert.equal(speed(2680), 'One look every 2.7 seconds')
 })
+
+test('says what it hears before what it sees', () => {
+  const rest = 'Sees nothing. It can miss things'
+  assert.equal(summary([], [{ kind: 'distress', sure: 0.9 }]), `Hears a call for help. ${rest}`)
+  assert.equal(summary([], [{ kind: 'distress', sure: 0.9, side: -1 }]), `Hears a call for help on your left. ${rest}`)
+  assert.equal(summary([], [{ kind: 'distress', sure: 0.3 }]), `Hears what may be a call for help. ${rest}`)
+  assert.equal(summary([seen('person', 0.9)], [{ kind: 'rustle', sure: 0.6, side: 0 }]), 'Hears rustling. Person close behind')
+  assert.equal(summary([], [{ kind: 'rustle', sure: 0.3 }, { kind: 'other', sure: 0.9 }]), 'Nothing found. It can miss things')
+})
+
+test('the same sound heard twice is said once, the surest', () => {
+  assert.equal(summary([seen('person', 0.9)], [{ kind: 'distress', sure: 0.3 }, { kind: 'distress', sure: 0.8, side: 1 }]), 'Hears a call for help on your right. Person close behind')
+})

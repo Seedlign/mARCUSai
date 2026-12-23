@@ -1,6 +1,10 @@
+import { MICROPHONE, earFor, microphone, type Ear } from '../hearing/ear'
+
 /** A video that is playing. Each one has its own element, so an old one can't disturb a new one. */
 export interface Source {
   video: HTMLVideoElement
+  /** Its sound, or why there is none. */
+  sound(): Promise<Ear | string>
   close(): void
 }
 export type Open = () => Promise<Source>
@@ -26,14 +30,16 @@ export const clip = (from: string | File): Open => async () => {
     close()
     throw new SourceError("This browser can't play that video. Try an MP4 or WebM file.")
   }
-  return { video, close }
+  return { video, close, sound: () => earFor(video, from) }
 }
 
 export const webcam: Open = async () => {
   if (!navigator.mediaDevices) throw new SourceError('The camera only works on a secure (https) page.')
   let stream: MediaStream
   try {
-    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
+    const video = { facingMode: 'environment' }
+    // Without a microphone it can still look.
+    stream = await navigator.mediaDevices.getUserMedia({ video, audio: MICROPHONE }).catch(() => navigator.mediaDevices.getUserMedia({ video }))
   } catch (e) {
     const name = e instanceof DOMException ? e.name : ''
     if (name === 'NotAllowedError') throw new SourceError('The camera is blocked. Allow it in the browser, then try again.')
@@ -43,9 +49,12 @@ export const webcam: Open = async () => {
   const video = element()
   video.srcObject = stream
   await video.play()
+  const { ear, close } = microphone(stream)
   return {
     video,
+    sound: async () => ear,
     close() {
+      close()
       stream.getTracks().forEach((t) => t.stop())
       video.srcObject = null
     },
