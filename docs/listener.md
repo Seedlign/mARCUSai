@@ -96,5 +96,5 @@ We also gave each recording to the sound model at three loudness levels and with
 What our own model (#13) should learn from this:
 
 - **Leaves.** YAMNet's "rustling" scores for real leaves were 0.16 at most. Below 0.25 the site doesn't count it, and the rules need 0.5 to look harder. It hears crackling or crumpling instead. A lower limit is no answer: thunder already scored up to 0.49, and the hiker's own steps sound like leaves too.
-- **Screams.** YAMNet missed most of these. They were short sound effects, so they say little about a real person. It needs longer, real ones, that start at any moment of a listen.
+- **Screams.** YAMNet was rarely sure of these: 1 strong call and 9 possible ones in 15 tries. They were short sound effects, so they say little about a real person. It needs longer, real ones, that start at any moment of a listen.
 - **Whistles.** One recording is not enough. It needs more kinds of whistle.
