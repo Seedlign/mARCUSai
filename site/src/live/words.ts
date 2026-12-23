@@ -26,9 +26,10 @@ function hears(heard: Heard[]): string[] {
   ]
 }
 
-/** What the AI hears and sees, for the hiker. */
-export function summary(list: Sighting[], heard: Heard[] = []): string {
+/** What the AI hears and sees, for the hiker. `null` when the camera gives no pictures. */
+export function summary(list: Sighting[] | null, heard: Heard[] = []): string {
   const sounds = hears(heard)
+  if (!list) return [...sounds, 'The camera gives no pictures'].join('. ')
   // Quiet never means safe, so say that it can miss things.
   return [...sounds, list.length ? sees(list) : `${sounds.length ? 'Sees nothing' : 'Nothing found'}. It can miss things`].join('. ')
 }

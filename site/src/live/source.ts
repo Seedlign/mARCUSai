@@ -5,10 +5,12 @@ export interface Source {
   video: HTMLVideoElement
   /** Its sound, or why there is none. */
   sound(): Promise<Ear | string>
-  /** Calls back once, in words for the visitor, when the pictures stop for good. */
-  lost(tell: (why: string) => void): void
+  /** Why there are no new pictures now, or null when all is fine. */
+  trouble(): Trouble | null
   close(): void
 }
+/** `why` is for the visitor. `broken` is the end. After `gone` it can still listen, and after `paused` the pictures may come back. */
+export interface Trouble { kind: 'broken' | 'gone' | 'paused'; why: string }
 export type Open = () => Promise<Source>
 
 /** A problem the visitor can do something about, in words they can read. */
@@ -20,7 +22,6 @@ export const clip = (from: string | File): Open => async () => {
   const video = element()
   const url = typeof from === 'string' ? from : URL.createObjectURL(from)
   const close = () => {
-    video.onerror = null
     video.removeAttribute('src')
     video.load()
     if (typeof from !== 'string') URL.revokeObjectURL(url)
@@ -35,7 +36,7 @@ export const clip = (from: string | File): Open => async () => {
     close()
     throw new SourceError(ours ? "The clip didn't load. Check the internet connection, then try again." : "This browser can't play that video. Try an MP4 or WebM file.")
   }
-  return { video, close, sound: () => earFor(video, from), lost: (tell) => { video.onerror = () => tell("This video can't be read any further. Try another one.") } }
+  return { video, close, sound: () => earFor(video, from), trouble: () => (video.error ? { kind: 'broken', why: "This video can't be read any further. Try another one." } : null) }
 }
 
 export const webcam: Open = async () => {
@@ -63,11 +64,12 @@ export const webcam: Open = async () => {
     off()
     throw new SourceError("The camera didn't start. Another app may be using it.")
   }
-  const { ear, close } = microphone(stream)
+  const { ear, close } = microphone(stream), [camera] = stream.getVideoTracks()
   return {
     video,
     sound: ear,
-    lost: (tell) => { stream.getVideoTracks()[0].onended = () => tell('The camera stopped. Start it again to go on.') },
+    trouble: () => camera.readyState === 'ended' ? { kind: 'gone', why: 'The camera stopped. Start it again to go on.' }
+      : camera.muted ? { kind: 'paused', why: 'The camera gives no pictures right now.' } : null,
     close() {
       close()
       off()

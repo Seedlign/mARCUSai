@@ -22,8 +22,8 @@ const WORDS_MS = 1000
 export interface Watcher {
   /** A video was chosen. It still has to open, and the AI to load. */
   started(): void
-  /** After every look, with what was heard since the last one. */
-  saw(list: Sighting[], sounds: Sounds): void
+  /** After every look, with what was heard since the last one. The list is null while the camera gives no pictures. */
+  saw(list: Sighting[] | null, sounds: Sounds): void
   /** The same in words, at most once a second. */
   said(words: string, heard: Heard[]): void
   /** `failed` when something broke, and not because the visitor stopped it. */
@@ -70,7 +70,8 @@ function draw(list: Sighting[]) {
 
 function freeze(frame: ImageBitmap | null) {
   frozen.hidden = !frame
-  if (!frame) return
+  // An empty canvas, so no picture stays in memory.
+  if (!frame) return void Object.assign(frozen, { width: 0, height: 0 })
   Object.assign(frozen, { width: frame.width, height: frame.height })
   frozen.getContext('2d')!.drawImage(frame, 0, 0)
 }
@@ -106,17 +107,15 @@ async function start(open: Open, button: HTMLButtonElement) {
     const opened = await open()
     if (over()) return opened.close()
     source = opened
-    opened.lost((why) => { if (!over()) stopLive(why, true) })
     screen.replaceChildren(opened.video)
     live.style.setProperty('--shape', String(opened.video.videoWidth / opened.video.videoHeight))
     live.toggleAttribute('data-on', true)
     says.textContent = 'Loading the AI'
     eyes = await loadFinder()
     if (over()) return
-    says.textContent = 'Looking at the video'
     const sounds: Sounds & { note: string } = { heard: [], listening: false, note: '' }
     hear(opened, sounds, over)
-    await watch(eyes, opened.video, sounds, over)
+    await watch(eyes, opened, sounds, over)
   } catch (e) {
     // Start again with a fresh finder next time, also when this run is already over.
     if (eyes?.broken) {
@@ -162,12 +161,37 @@ async function hear(from: Source, sounds: Sounds & { note: string }, over: () =>
   }
 }
 
-async function watch(eyes: Finder, video: HTMLVideoElement, sounds: Sounds & { note: string }, over: () => boolean) {
+async function watch(eyes: Finder, { video, trouble }: Source, sounds: Sounds & { note: string }, over: () => boolean) {
   const recent: number[] = []
   /** Heard since the last words. */
   let lately: Heard[] = []
   let wordsAt = 0
+  const tell = (list: Sighting[] | null, looking: string) => {
+    const { heard, listening, note } = sounds, now = performance.now()
+    draw(list ?? [])
+    if (heard) sounds.heard = []
+    lately.push(...(heard ?? []))
+    watcher.saw(list, { heard, listening })
+    if (now - wordsAt < WORDS_MS) return
+    wordsAt = now
+    watcher.said(summary(list, lately), lately)
+    lately = []
+    pace.textContent = list ? `${looking}${note}` : ''
+  }
+  const say = (words: string) => { if (says.textContent !== words) says.textContent = words }
   for (;;) {
+    const wrong = trouble()
+    if (wrong) {
+      // The rules tell the hiker, and it goes on listening as long as it can.
+      if (wrong.kind === 'broken' || (wrong.kind === 'gone' && !sounds.listening)) return stopLive(wrong.why, true)
+      say(wrong.why)
+      freeze(null)
+      if (!document.hidden) tell(null, '')
+      await new Promise((r) => setTimeout(r, EVERY_MS))
+      if (over()) return
+      continue
+    }
+    say('Looking at the video')
     // Waits while the tab is hidden, so it never looks for nobody.
     await new Promise(requestAnimationFrame)
     if (over()) return
@@ -175,23 +199,13 @@ async function watch(eyes: Finder, video: HTMLVideoElement, sounds: Sounds & { n
     const began = performance.now()
     const { sightings, frame } = await eyes.look(video)
     if (over()) return frame.close()
-    const now = performance.now()
-    recent.push(now - began)
+    recent.push(performance.now() - began)
     if (recent.length > 10) recent.shift()
     const ms = recent.reduce((a, b) => a + b) / recent.length
     live.style.setProperty('--shape', String(frame.width / frame.height))
     freeze(ms > SLOW_MS ? frame : null)
     frame.close()
-    draw(sightings)
-    const { heard, listening, note } = sounds
-    if (heard) sounds.heard = []
-    lately.push(...(heard ?? []))
-    watcher.saw(sightings, { heard, listening })
-    if (now - wordsAt < WORDS_MS) continue
-    wordsAt = now
-    watcher.said(summary(sightings, lately), lately)
-    lately = []
-    pace.textContent = `${speed(ms)}${eyes.chip === 'main' ? ". This browser can't use the graphics chip, so it is slow" : ', on this device'}. ${note}`
+    tell(sightings, `${speed(ms)}${eyes.chip === 'main' ? ". This browser can't use the graphics chip, so it is slow" : ', on this device'}. `)
   }
 }
 

@@ -67,6 +67,8 @@ const FAILED: Idle = { status: 'Not working', words: ['Not watching', 'It gives 
 /** Only says that it listens when it really does. */
 const watching = (listening: boolean): Idle => ({ status: 'Working', words: [listening ? 'Watching and listening' : 'Watching', 'No alerts right now'], light: 'on' })
 
+/** The last alert a screen reader got. */
+let saidLast: Alert | null = null
 function showDevice(idle: Idle, { buzz, shown }: Now = { buzz: null, shown: null }) {
   wrist.dataset.level = shown?.level ?? 'none'
   const words = shown ? [shown.message, shown.detail] : idle.words
@@ -77,9 +79,10 @@ function showDevice(idle: Idle, { buzz, shown }: Now = { buzz: null, shown: null
   arrow.toggleAttribute('data-show', !!shown && !shown.unplaced)
   // Point behind the wearer, leaning to the side the event came from.
   arrow.style.transform = `rotate(${-(shown?.side ?? 0) * 45}deg)`
-  // A screen reader says each alert once, in one piece.
-  const sentence = buzz ? spoken(buzz) : ''
-  if (says.textContent !== sentence) says.textContent = sentence
+  // A screen reader says each alert once, in one piece. A new element each time, so it also says two that sound the same.
+  if (buzz === saidLast) return
+  saidLast = buzz
+  says.replaceChildren(...(buzz ? [Object.assign(document.createElement('span'), { textContent: spoken(buzz) })] : []))
 }
 
 /** A real buzz, when opened on an Android phone. */
@@ -132,10 +135,10 @@ openLive({
   },
   saw(list, { heard, listening }) {
     const now = performance.now()
-    seen = toSeen(list, company, now)
-    const alert = rules.decide(seen, heard, now)
+    seen = list ? toSeen(list, company, now) : []
+    const alert = rules.decide(list && seen, heard, now)
     current = holder.now(alert, rules.still(now), now)
-    show(list, current)
+    show(list ?? [], current)
     showDevice(watching(listening), current)
     if (!alert) return
     vibrate(alert)
