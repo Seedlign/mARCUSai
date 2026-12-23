@@ -53,7 +53,7 @@ training/sound/          makes the site's sound model file from Google's
 7. Test clips are never used for training. Targets never change after results are seen.
 8. No new features after 1 January 2027.
 9. Never invent a number, a date or a test result.
-10. Never force-push. Never merge a pull request that no teammate has checked.
+10. Never force-push. Never merge a pull request that no teammate has checked. Exception, 23 December 2026, decided by Ric and passed on by Romeo-04: they may merge their own, after an agent's review and a check against the ticket (`docs/workflow.md`).
 
 ## Decisions
 
