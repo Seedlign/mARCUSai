@@ -1,4 +1,4 @@
-import type { Alert } from '../alert.ts'
+import { BUZZ_MS, type Alert } from '../alert.ts'
 
 /** Something seen behind the hiker, by our AI or by the simple motion alarm. */
 export interface Seen {
@@ -12,6 +12,8 @@ export interface Seen {
   name?: string
   /** 'new' once for each person, the first time they are seen. Leave it out if nobody checked. */
   met?: 'new' | 'familiar'
+  /** An animal our namer has not looked at often enough. The look counts, but the hiker is not told yet. */
+  checking?: boolean
 }
 
 /** Something heard, by our AI or by the simple loudness alarm. */
@@ -26,14 +28,16 @@ export interface Heard {
 // Starting values. Change them on practice clips only, and never after the trials start.
 /** From here on we believe it. Below it, a call is "possible" and an animal needs rustling as well. */
 export const SURE = 0.5
-export const NEW_PERSON = 'New person behind'
+export const NEW_PERSON = 'New person behind', NEW_PEOPLE = 'New people behind'
+/** Whether an alert is about someone new. They get one notice, so nothing about them comes a second time. */
+export const isAboutPeople = ({ message }: Alert) => message === NEW_PERSON || message === NEW_PEOPLE
 /** All in milliseconds. */
 /** How long something still counts after it was last seen or heard. Sounds and pictures don't arrive together. */
 const CLUE_LASTS = 5000
 /** Gone for longer than this, and it counts as new when it comes back. */
 const GONE_AFTER = 10_000
 /** Time to feel and hear one alert before the next. Only a stronger one cuts in. */
-const ONE_AT_A_TIME = 3000
+const ONE_AT_A_TIME = BUZZ_MS
 /** An alert that waited longer than this is old news. */
 const TOO_OLD = 5000
 
@@ -52,6 +56,8 @@ interface Situation {
   /** How strongly the hiker was told: 0 is not yet. */
   told: number
   toldAt: number
+  /** When it last was strong: a near animal. */
+  strongAt: number
 }
 
 /**
@@ -62,8 +68,8 @@ export class Rules {
   private going = new Map<string, Situation>()
   private rustledAt = -Infinity
   private personAt = -Infinity
-  /** Whether the look before this one was sure about an animal. */
-  private animalBefore = false
+  /** When the look before this one was, if it was sure about an animal. */
+  private animalAt = -Infinity
   private last = { at: -Infinity, strength: 0 }
 
   /**
@@ -76,41 +82,52 @@ export class Rules {
     if (seen?.some((s) => s.kind === 'person' && s.sure >= SURE)) this.personAt = now
     this.listen(!!seen, heard ?? [], now)
     this.look(seen ?? [], now)
-    this.animalBefore = !!seen?.some(isSureAnimal)
+    this.animalAt = seen?.some(isSureAnimal) ? now : -Infinity
     this.check(!seen, !heard, now)
     return this.pick(now)
   }
 
-  /** What the hiker was told and is still there, as it is now, or null. For a screen that shows more than the moment of the alert. */
+  /** What the hiker was told and is still there, as it is now, or null: the strongest, then the newest. For a screen that shows more than the moment of the alert. */
   still(now: number): Alert | null {
-    return this.all().filter(({ s, told }) => told && now - s.at <= CLUE_LASTS).sort((a, b) => b.s.toldAt - a.s.toldAt)[0]?.s.alert ?? null
+    return this.all().filter(({ s, told }) => told && now - s.at <= CLUE_LASTS).sort((a, b) => b.strength - a.strength || b.s.toldAt - a.s.toldAt)[0]?.s.alert ?? null
   }
 
   private listen(camera: boolean, heard: Heard[], now: number) {
     for (const { kind, sure, side } of heard) {
       if (kind === 'rustle' && sure >= SURE) this.rustledAt = now
       if (kind !== 'distress') continue
-      const who = !camera ? '' : now - this.personAt <= CLUE_LASTS ? '. Someone is behind you' : '. Nobody seen yet'
       const strong = sure >= SURE
+      // The end of a scream is weaker. It is still the same call.
+      if (!strong && this.going.get('call')?.alert.level === 'strong') continue
+      const who = !camera ? '' : now - this.personAt <= CLUE_LASTS ? '. Someone is behind you' : '. Nobody seen yet'
       this.note('call', 'call', {
         level: strong ? 'strong' : 'gentle', side: side ?? 0,
         message: strong ? 'Call for help' : 'Possible call for help',
-        detail: (side === undefined ? 'Nearby' : side ? SIDES[side] : 'Ahead or behind') + who,
+        detail: (side === undefined ? 'Nearby' : side ? SIDES[side] : 'Ahead or behind') + who, ...(!side && { unplaced: true }),
       }, now)
     }
   }
 
   private look(seen: Seen[], now: number) {
-    for (const { kind, sure, side, near, name, met } of seen) {
+    const people = seen.filter((s) => s.kind === 'person' && s.sure >= SURE).length
+    for (const { kind, sure, side, near, name, met, checking } of seen) {
       const detail = side ? `${SIDES[side]}, ${near ? 'close' : 'far'}` : near ? 'Close' : 'Far'
       if (kind === 'person') {
-        if (met !== 'new') continue
-        this.going.delete('person') // Someone new gets a notice, even just after another one.
-        this.note('person', 'person', { level: 'gentle', side, message: NEW_PERSON, detail }, now)
+        // Everyone gets one notice, so it waits as long as someone is there. People who wait together share it.
+        const before = this.going.get('person'), waiting = before && !before.told && now - before.at <= TOO_OLD ? before : undefined
+        const notice: Alert = { level: 'gentle', side, message: waiting?.alert.message ?? NEW_PERSON, detail }
+        if (met === 'new') {
+          this.going.delete('person')
+          const apart = waiting && waiting.alert.side !== side
+          this.note('person', 'person', waiting ? { ...notice, message: NEW_PEOPLE, ...(apart && { side: 0, detail: 'On different sides' }) } : notice, now)
+        } else if (sure >= SURE && waiting) {
+          // With more people in view it can't tell where the new one went.
+          Object.assign(waiting, { at: now, ...(people === 1 && { alert: notice }) })
+        }
       } else if (name === 'bird') continue
       else if (sure >= SURE) {
         // One look can be a mistake, such as a rock. The next one follows quickly.
-        if (!this.animalBefore) continue
+        if (checking || now - this.animalAt > CLUE_LASTS) continue
         const called = name ?? 'animal'
         this.note(called, 'animal', { level: near ? 'strong' : 'gentle', side, message: `${called[0].toUpperCase()}${called.slice(1)} behind`, detail }, now)
       } else if (now - this.rustledAt <= CLUE_LASTS) {
@@ -121,18 +138,20 @@ export class Rules {
 
   private check(noCamera: boolean, noMicrophone: boolean, now: number) {
     const say = (what: string, detail: string, blocked?: true) =>
-      this.note(what, 'broken', { level: 'gentle', side: 0, message: `${what} not working`, detail, ...(blocked && { blocked }) }, now)
+      this.note(what, 'broken', { level: 'gentle', side: 0, message: `${what} not working`, detail, unplaced: true, ...(blocked && { blocked }) }, now)
     if (noCamera && noMicrophone) say('Camera and microphone', 'No alerts until one works again', true)
     else if (noCamera) say('Camera', 'Still listening', true)
     else if (noMicrophone) say('Microphone', 'Still looking')
   }
 
   private note(key: string, what: Situation['what'], alert: Alert, now: number) {
-    const before = this.going.get(key)
-    const { told, toldAt } = before ?? { told: 0, toldAt: -Infinity }
-    // Something stronger may still be waiting for its turn.
-    const waiting = before && STRENGTH[before.alert.level] > Math.max(told, STRENGTH[alert.level])
-    this.going.set(key, { what, alert: waiting ? before.alert : alert, at: now, told, toldAt })
+    const before = this.going.get(key), strong = alert.level === 'strong'
+    // Two of the same in one look: the strongest counts.
+    if (before?.at === now && before.alert.level === 'strong' && !strong) return
+    const { toldAt, strongAt } = before ?? { toldAt: -Infinity, strongAt: now }
+    // Only far for a long time, so coming close is news again.
+    const told = Math.min(before?.told ?? 0, now - strongAt > GONE_AFTER ? STRENGTH.gentle : STRENGTH.strong)
+    this.going.set(key, { what, alert, at: now, told, toldAt, strongAt: strong ? now : strongAt })
   }
 
   /** Everything going on, and how strongly the hiker knows about it. */

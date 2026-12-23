@@ -1,6 +1,6 @@
 # When the hiker is told something
 
-The AI only says what it sees and hears. These rules decide what the hiker gets. They are plain code with no AI, in `site/src/rules/rules.ts`, and every rule below has a test.
+The AI only says what it sees and hears. These rules decide what the hiker gets. They are plain code with no AI, in `site/src/rules/rules.ts`, with their tests in `rules.test.ts`.
 
 ```mermaid
 flowchart LR
@@ -15,7 +15,7 @@ flowchart LR
 |---|---|
 | Animal, far or near | "Bear behind", gentle or strong. "Animal behind" when it has no name |
 | Bird | Nothing |
-| New person | "New person behind", gentle, once |
+| New person | "New person behind", gentle, once. If more come before the hiker is told, one "New people behind" for all of them |
 | Familiar person | Nothing |
 | Call for help | "Call for help", strong, even with nobody in view. "Possible call for help", gentle, if unsure |
 | Rustling | For 5 seconds, a weak animal guess is enough for a gentle "Something nearby" |
@@ -28,10 +28,13 @@ The PRD doesn't answer these. Each one is a named number or a short line in the 
 | Question | Choice for now |
 |---|---|
 | When do we believe it? | From 0.5. Below that, a call is "possible" and an animal gives nothing |
-| Is one look enough? | No. An animal must be there in two looks in a row. On a practice clip, one look called a rock an animal. It costs about 0.2 seconds on a laptop |
-| Does the same alert repeat? | No. Only when it gets stronger, or comes back after more than 10 seconds |
+| Is one look enough? | No. An animal must be there in two looks in a row, at most 5 seconds apart. On a practice clip, one look called a rock an animal. It costs about 0.2 seconds on a laptop |
+| It has no name yet? | It waits until our namer has looked twice, which are the same two looks. If a name comes later, the hiker is told once more, with the name |
+| Far in one look and near in the next? | The newest look decides |
+| Does the same alert repeat? | No. Only when it gets stronger, when it comes back after more than 10 seconds, or when an animal was only far for more than 10 seconds and comes close again |
+| A weaker call after a strong one? | It's the end of the same call, so nothing |
 | Two things at once? | Strong before gentle. Then call, animal, failure, person, "something nearby" |
-| How close together? | 3 seconds apart, unless the next one is stronger. It waits up to 5 seconds, then it's dropped |
+| How close together? | 3 seconds apart, unless the next one is stronger. It waits up to 5 seconds, then it's dropped. A notice about someone new waits for as long as someone is in view, because it comes only once |
 | Only rustling, nothing seen? | Nothing. It could be the wind |
 | Someone who may be new or familiar? | Nothing, until it's sure. `docs/people.md` explains how it tells |
 
@@ -44,8 +47,10 @@ const alert = rules.decide(seen, heard, now)  // after every look
 
 - Call it once for each look, with what was heard since the last one.
 - `seen` and `heard` hold only what is new. `[]` means nothing, `null` means the camera or microphone doesn't work.
-- `now` is in milliseconds. Use the clip's own time, so a clip always gives the same decisions.
-- An alert comes back once. `rules.still(now)` gives what the hiker was told and is still there, so a screen never goes blank too early.
+- `now` is in milliseconds. The trials use the clip's own time, so a clip always gives the same decisions. The live site uses a clock that never jumps (`performance.now()`).
+- An alert comes back once. `rules.still(now)` gives what the hiker was told and is still there: the strongest, then the newest. So a screen never goes blank too early.
+- `checking` on an animal means our namer hasn't looked often enough.
+- `unplaced` on an alert means it has no side: a call heard with one microphone, or a camera that stopped. The screen then shows no direction.
 - `met: 'new'` is given once for each person.
 
 ## The simple alarms
@@ -56,5 +61,7 @@ Our AI has to beat these. They are in `site/src/rules/alarms.ts` and use no AI. 
 |---|---|
 | `loudness` | Anything loud is a call for help. With two channels, the louder one gives the side |
 | `motion` | Anything that moves is an animal. A lot of movement is near |
+
+**Not decided yet, for the test plan (#10):** an alarm that is already going when the thing to notice starts gives no new alert, so the table shows no time for it. The plan must say whether that counts as right.
 
 Their cut-offs are starting values. Set them on practice clips, before the trials, and give the alarms a fair chance: a weak opponent proves nothing.
