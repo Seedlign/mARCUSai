@@ -86,13 +86,15 @@ Nine free recordings from Wikimedia Commons, listed in `docs/credits.md`. They a
 | 3 screams, each shorter than a second | One "possible call", two nothing | Strong call for all 3 |
 | A laughing crowd | Nothing | Strong call, wrong |
 | 2 thunderstorms | Nothing | Strong call for 1, wrong |
-| Shaking leaves | Nothing, so no rustling | Nothing |
+| Shaking leaves | Nothing. Rustling alone never gives an alert, see the scores below | Nothing |
 | Walking through leaves | Nothing | Nothing |
 
 We also gave each recording to the sound model at three loudness levels and with footsteps mixed in, outside the browser. The whistle stayed a strong call, and laughter and thunder stayed quiet.
 
+**The screams needed a fairer try.** A trial ends with its clip, so the AI listened to each scream only once, after 0.4 seconds. We gave them to the sound model again with 5 seconds of quiet after them, and with five different starts, because it listens every 0.4 seconds. The best score was 0.52 in one of the 15 tries, just enough for a strong call. In the other 14 it was between 0.07 and 0.39.
+
 What our own model (#13) should learn from this:
 
-- **Leaves.** YAMNet's "rustling" scores for real leaves were 0.16 at most, and we need 0.25. It hears crackling or crumpling instead. A lower limit is no answer: thunder already scored up to 0.49, and the hiker's own steps sound like leaves too.
-- **Screams.** These were short sound effects, so they say little about a real person. It needs longer, real ones.
+- **Leaves.** YAMNet's "rustling" scores for real leaves were 0.16 at most. Below 0.25 the site doesn't count it, and the rules need 0.5 to look harder. It hears crackling or crumpling instead. A lower limit is no answer: thunder already scored up to 0.49, and the hiker's own steps sound like leaves too.
+- **Screams.** YAMNet missed most of these. They were short sound effects, so they say little about a real person. It needs longer, real ones, that start at any moment of a listen.
 - **Whistles.** One recording is not enough. It needs more kinds of whistle.
