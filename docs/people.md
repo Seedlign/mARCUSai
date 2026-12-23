@@ -21,25 +21,28 @@ The code is in `site/src/company/`. It uses no AI.
 | Choice | Value |
 |---|---|
 | Same person | Clothes differ by less than 0.5 |
-| Someone new | Clothes differ by more than 0.55 from everyone's, in 3 looks at most 3 seconds apart |
+| Someone new | Clothes differ by more than 0.55 from everyone's, in 3 looks at most 6 seconds apart. A device without a fast graphics chip needs almost 3 seconds for one look |
 | In between | No answer, so it stays quiet |
 | Someone it knows, from another side | It keeps up to 8 different looks at each person |
-| Legs out of the picture | It compares the upper body only |
+| Legs out of the picture, even partly | It compares the upper body only |
+| Close by, part of the upper body out of the picture | A third of it is enough |
+| Head and feet both out of the picture | It compares the upper body only, because it can only guess where the legs start |
 
 Everything is in memory. Stopping the video, starting another one or closing the page forgets everyone. The trial runner starts each clip with an empty memory.
 
 ## What we measured
 
-One practice clip of a busy park, 9 seconds, with people we labelled by hand in 9 looks. **This is practice, not a trial result.** The cut-offs were chosen on this same clip, so expect worse on others.
+One practice clip of a busy park (`docs/credits.md`), 9 seconds, with people we labelled by hand in 9 looks. **This is practice, not a trial result.** The cut-offs were chosen on this same clip, so expect worse on others.
 
 - The most alike clothes in another look belonged to the same person 55 times out of 55. Average colours, which are simpler, got 52.
 - The whole crowd: 10 notices. The same clip a second time, and backwards: none.
-- The same clip made 15% darker, or 20% lighter, the second time: no wrong notices. 30% darker: 2. 45% darker: 3.
+- The same clip made 15% darker, or 20% lighter, the second time: no wrong notices. 30% darker: 2. 45% darker: 4.
 
 ## Known limits
 
 - **People dressed alike are mixed up.** In a clip with about ten people, someone in dark grey was taken for someone in black, so they gave no notice.
 - Someone who changes jackets, or walks from sun into deep shade, can look new.
 - When someone stands half behind another person, their colours mix. Three looks help, but not always.
-- With many people around, notices come one at a time, 3 seconds apart, and some are dropped. That is a rule in `docs/rules.md`.
+- When only the upper body shows, two people in the same shirt but other trousers are one person to it.
+- With many people around, notices come 3 seconds apart. People who wait together share one "New people behind".
 - Not checked: a real trail, a real webcam, rain covers, night, people of our own team leaving and coming back.
