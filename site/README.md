@@ -7,6 +7,7 @@
 
 - **Open it:** `npm ci`, then `npm run dev`. Opening the built `index.html` with a double-click no longer works, because the AI model is a separate file. Situations and wording are in `src/events.ts`.
 - **On an Android phone:** run `npm run dev` and open the "Network" address on the same Wi-Fi. Chrome should vibrate on a warning after you tap a situation. The webcam only works on the live site, because phones need https.
+- **Trial runner:** `trials.html` runs a folder of test clips through our AI and the simple alarms, and saves a table. `docs/trials.md` explains it.
 - **Fixed moment for slides:** add `?event=boar&at=4&view=rear` to the address.
 
 Built with TypeScript, Three.js, Vite, ONNX Runtime Web and the Atkinson Hyperlegible font. Models and clips are credited in `docs/credits.md`. Code written by Claude; credit this in the process log.
