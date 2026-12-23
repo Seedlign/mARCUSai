@@ -13,11 +13,11 @@ Every alert goes out in three ways, because some hikers can't see the screen and
 | Question | Choice for now |
 |---|---|
 | Can a way be turned off? | Yes, but the last one that works stays on. `site/src/alerts/ways.ts` holds this, with tests |
-| Which voice? | Only an English voice that is on the device. It works without internet, and no words go to a server |
-| No such voice, or it breaks? | Voice goes off and the site says so. If nothing else is on, the screen comes back on |
+| Which voice? | Only an English voice that the browser says is on the device. It works without internet, and no words go to a server |
+| No such voice, or it breaks? | It tries once more. Then Voice goes off, the site says so, and what was not said is given to a screen reader. If nothing else is on, the screen comes back on. Turning Voice on, or starting another video or story, tries again |
 | Why is "strong" said last? | Saying a whole alert takes about 6 seconds on our laptop. What it is matters most, so that comes first |
-| Two alerts close together? | A strong one stops the voice and goes first. A gentle one waits until the voice is done |
-| Someone uses a screen reader? | It reads the alert only when our voice doesn't, so two voices never talk at once. Turn off Voice to let the screen reader do it |
+| Two alerts close together? | A strong one goes first, and what it cut off is said again after it. A gentle one waits. After 10 seconds it is too old to say, unless something doesn't work. Newer news about the same thing replaces the old. `site/src/alerts/voice.ts` holds this, with tests |
+| Someone uses a screen reader? | It reads the alert only when our voice doesn't, also with Screen off, so no alert comes twice. It still reads the small line about the video, so the two can overlap. Turn off Voice to let the screen reader do it all |
 | Watching ends because something broke? | It says "Not watching. It gives no alerts", because someone who can't see the screen must know |
 | Before the first click? | Browsers don't allow voice or vibration yet. A screen reader still reads the alert |
 
@@ -27,4 +27,4 @@ Every alert goes out in three ways, because some hikers can't see the screen and
 
 - **The clip doesn't alarm itself.** We made five alerts with two Windows voices, including the words "Call for help", and gave them to the listener at three loudness levels. None of the 30 gave a call.
 - **Keyboard:** every button can be reached, shows where you are, and works. Stop gives the place back to the button that started the video.
-- **Not checked:** a real phone, a real screen reader, a voice playing near a live microphone, and a visually or hearing-impaired hiker (#9).
+- **Not checked:** a real phone, a real screen reader, a voice playing near a live microphone, a visually or hearing-impaired hiker (#9), and whether Android tells correctly which voices are on the device.

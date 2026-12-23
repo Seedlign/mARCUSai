@@ -1,44 +1,135 @@
-/** Only voices that are on the device: they work without internet, and no words are sent to a server. */
-let voice: SpeechSynthesisVoice | undefined
-/** The browser can lose what it is saying when nothing holds on to it. */
-let saying: SpeechSynthesisUtterance | undefined
-
-const synth: SpeechSynthesis | undefined = window.speechSynthesis
-let changed = () => {}
-
-/** Tells when there is a voice, or none any more. Many browsers find theirs a moment after the page opens. */
-export function findVoice(tell: () => void) {
-  changed = tell
-  const find = () => {
-    const english = synth!.getVoices().filter((v) => v.localService && /^en\b|^en_/i.test(v.lang))
-    voice = english.find((v) => v.default) ?? english[0]
-    changed()
-  }
-  synth?.addEventListener('voiceschanged', find)
-  if (synth) find()
+/** One thing to say. */
+export interface Line {
+  words: string
+  /** What it is about. A newer line about the same replaces it. */
+  about: string
+  /** Doesn't wait for the last words to end. */
+  urgent: boolean
+  /** Still true after a while. The others say where something was, and the hiker walks on. */
+  lasting: boolean
 }
 
-export const canSpeak = () => !!voice
+/** No start after this long means that the browser won't say it. On our laptop it took up to 1.6 seconds. */
+export const START_MS = 3000
+/** Some browsers never tell that they are done. Saying the longest alert takes about 6 seconds. */
+export const END_MS = 15000
+/** After waiting this long, a line that isn't lasting is too old to say. */
+export const OLD_MS = 10000
+/** A second try soon after the first can fail for the same reason. */
+export const RETRY_MS = 500
+
+type Waiting = Line & { at: number; tries: number }
 
 /**
- * Says it out loud. Something urgent doesn't wait for the last words to end.
- * False when it can't. If that only shows later, the voice counts as gone and `failed` is called.
+ * Says alerts out loud, one after the other. It keeps its own list, because the browser's list forgets
+ * everything when something urgent goes first. What it can't say goes to `read`, so nothing gets lost.
  */
-export function say(words: string, urgent: boolean, failed: () => void): boolean {
-  // Browsers stay silent until the visitor has pressed something.
-  if (!voice || navigator.userActivation?.hasBeenActive === false) return false
-  if (urgent) hush()
-  saying = Object.assign(new SpeechSynthesisUtterance(words), { voice, lang: voice.lang })
-  saying.onerror = ({ error }) => {
-    if (error === 'interrupted' || error === 'canceled') return
-    voice = undefined
-    changed()
-    failed()
-  }
-  synth!.speak(saying)
-  return true
-}
+export class Voice {
+  private waiting: Waiting[] = []
+  private now: Waiting | null = null
+  /** The browser can lose what it is saying when nothing holds on to it. */
+  private saying: SpeechSynthesisUtterance | null = null
+  private timer: ReturnType<typeof setTimeout> | undefined
+  private voice: SpeechSynthesisVoice | undefined
+  private broken = false
+  private synth: SpeechSynthesis | undefined
+  private read: (words: string) => void
+  private changed: () => void
 
-export function hush() {
-  synth?.cancel()
+  /** `changed` is called when `state` may be different. Many browsers find their voices a moment after the page opens. */
+  constructor(synth: SpeechSynthesis | undefined, read: (words: string) => void, changed: () => void) {
+    this.synth = synth
+    this.read = read
+    this.changed = changed
+    synth?.addEventListener('voiceschanged', () => {
+      this.find()
+      this.changed()
+    })
+    this.find()
+  }
+
+  get state(): 'ready' | 'none' | 'broken' {
+    return !this.voice ? 'none' : this.broken ? 'broken' : 'ready'
+  }
+
+  /** Only voices that are on the device: they work without internet, and no words are sent to a server. */
+  private find() {
+    const english = this.synth?.getVoices().filter((v) => v.localService && /^en\b|^en_/i.test(v.lang)) ?? []
+    this.voice = english.find((v) => v.default) ?? english[0]
+    if (!this.voice) this.handOver()
+  }
+
+  say(line: Line) {
+    if (this.state !== 'ready') return this.read(line.words)
+    this.waiting = this.waiting.filter((w) => w.about !== line.about)
+    const next = { ...line, at: Date.now(), tries: 0 }
+    if (!line.urgent) this.waiting.push(next)
+    else {
+      // What it cuts off comes back after it, unless this is newer news about the same.
+      if (this.now && this.now.about !== line.about) this.waiting.unshift(this.now)
+      this.waiting.unshift(next)
+      this.quiet()
+    }
+    if (!this.now) this.next()
+  }
+
+  /** Forgets everything, and gives a voice that broke a new chance. */
+  hush() {
+    this.waiting = []
+    this.quiet()
+    if (!this.broken) return
+    this.broken = false
+    this.changed()
+  }
+
+  /** Stops talking. What was not said yet gets read instead. */
+  handOver() {
+    const left = [...(this.now ? [this.now] : []), ...this.waiting].filter((w) => this.fresh(w))
+    this.waiting = []
+    this.quiet()
+    if (left.length) this.read(left.map((w) => w.words).join(' '))
+  }
+
+  /** Some phones only let a page talk later if it already did so during a tap. */
+  unlock() {
+    if (this.synth && !this.now) this.synth.speak(new SpeechSynthesisUtterance(''))
+  }
+
+  private fresh = (w: Waiting) => w.lasting || Date.now() - w.at < OLD_MS
+
+  private quiet() {
+    clearTimeout(this.timer)
+    this.now = this.saying = null
+    this.synth?.cancel()
+  }
+
+  private next() {
+    this.now = this.saying = null
+    this.waiting = this.waiting.filter(this.fresh)
+    const line = this.waiting.shift()
+    if (!line) return
+    this.now = line
+    const words = this.saying = new SpeechSynthesisUtterance(line.words)
+    words.voice = this.voice!
+    words.lang = this.voice!.lang
+    // An older one can still answer after it was cut off.
+    const mine = (then: () => void) => () => { if (this.saying === words) { clearTimeout(this.timer); then() } }
+    words.onstart = mine(() => { this.timer = setTimeout(mine(() => { this.quiet(); this.next() }), END_MS) })
+    words.onend = mine(() => this.next())
+    words.onerror = mine(() => this.failed(line))
+    this.timer = setTimeout(mine(() => this.failed(line)), START_MS)
+    this.synth!.speak(words)
+  }
+
+  private failed(line: Waiting) {
+    this.quiet()
+    if (line.tries++) {
+      this.waiting.unshift(line)
+      this.broken = true
+      this.handOver()
+      return this.changed()
+    }
+    this.now = line
+    this.timer = setTimeout(() => { this.waiting.unshift(line); this.next() }, RETRY_MS)
+  }
 }

@@ -2,7 +2,7 @@ import '@fontsource/atkinson-hyperlegible/400.css'
 import '@fontsource/atkinson-hyperlegible/700.css'
 import './style.css'
 import type { Alert } from './alert'
-import { canSpeak, findVoice, hush, say } from './alerts/voice'
+import { Voice } from './alerts/voice'
 import { turn, working, type Way, type Ways } from './alerts/ways'
 import { Company } from './company/company'
 import { EVENTS, alertOf, type TrailEvent } from './events'
@@ -50,7 +50,7 @@ function press(id: string | null) {
 
 function start(e: TrailEvent) {
   stopLive()
-  hush()
+  voice.hush()
   press(e.id)
   showDevice(READY)
   versus.hidden = false
@@ -67,6 +67,7 @@ const READY: Idle = { status: 'Working', words: ['Listening', 'Nothing to report
 const WAITING: Idle = { status: 'Getting ready', words: ['Please wait', 'It gives no alerts yet'], light: 'off' }
 const OFF: Idle = { status: 'Off', words: ['Not watching', 'It gives no alerts'], light: 'off' }
 const FAILED: Idle = { status: 'Not working', words: ['Not watching', 'It gives no alerts'], light: 'fault' }
+const NOT_WATCHING: Alert = { level: 'gentle', side: 0, message: FAILED.words[0], detail: FAILED.words[1], unplaced: true }
 const SCREEN_OFF: Idle = { status: 'Screen off', words: ['', ''], light: 'off' }
 /** Only says that it listens when it really does. */
 const watching = (listening: boolean): Idle => ({ status: 'Working', words: [listening ? 'Watching and listening' : 'Watching', 'No alerts right now'], light: 'on' })
@@ -84,16 +85,17 @@ function showDevice(idle: Idle, { buzz, shown }: Now = { buzz: null, shown: null
   if (buzz === toldLast) return
   toldLast = buzz
   read('')
-  if (buzz) tellHiker(spoken(buzz), buzz.level)
+  if (buzz) tellHiker(buzz, spoken(buzz))
 }
 
 /** Voice and vibration, once for each alert. The wrist shows it as long as it lasts. */
-function tellHiker(words: string, level: Alert['level']) {
+function tellHiker({ level, message, unplaced }: Alert, words: string) {
+  const strong = level === 'strong'
   // A real buzz, when opened on an Android phone.
-  if (ways.vibration && navigator.userActivation?.hasBeenActive) navigator.vibrate?.(level === 'strong' ? [400, 120, 400, 120, 400] : [150])
-  // One voice at a time: a screen reader only reads it when the clip doesn't say it.
-  const readIt = () => { if (ways.screen) read(words) }
-  if (!ways.voice || !say(words, level === 'strong', readIt)) readIt()
+  if (ways.vibration && navigator.userActivation?.hasBeenActive) navigator.vibrate?.(strong ? [400, 120, 400, 120, 400] : [150])
+  // A screen reader only reads it when the clip doesn't say it. Browsers stay silent until the visitor has pressed something.
+  if (!ways.voice || navigator.userActivation?.hasBeenActive === false) read(words)
+  else voice.say({ words, about: message, urgent: strong, lasting: strong || !!unplaced })
 }
 
 /** For a screen reader, in one piece. A new element each time, so it also reads two that sound the same. */
@@ -117,31 +119,36 @@ function showWrist(idle: Idle, shown: Alert | null) {
 }
 
 const NOTE = 'Vibration is real on an Android phone. Elsewhere, you see it next to the wrist screen.'
-const NO_VOICE = 'No English voice works on this device without internet. '
+const VOICE_NOTE = { ready: '', none: 'No English voice works on this device without internet. ', broken: 'The voice stopped working. Turn it on to try again. ' }
 const switches = document.querySelectorAll<HTMLButtonElement>('[data-way]'), waysNote = $('#ways-note')
-function setWays(note = (canSpeak() ? '' : NO_VOICE) + NOTE) {
+const voice = new Voice(window.speechSynthesis, read, () => setWays())
+const canSpeak = () => voice.state === 'ready'
+function setWays(note = VOICE_NOTE[voice.state] + NOTE) {
   ways = working(chosen, canSpeak())
   for (const b of switches) {
     const on = ways[b.dataset.way as Way]
     b.setAttribute('aria-checked', String(on))
     b.querySelector('span')!.textContent = on ? 'on' : 'off'
   }
-  $<HTMLButtonElement>('[data-way="voice"]').disabled = !canSpeak()
+  $<HTMLButtonElement>('[data-way="voice"]').disabled = voice.state === 'none'
   waysNote.textContent = note
-  if (!ways.voice) hush()
+  if (!ways.voice) voice.handOver()
   if (!ways.vibration) navigator.vibrate?.(0)
   showWays(ways)
   showWrist(...onWrist)
 }
 for (const b of switches) {
   b.onclick = () => {
-    const next = turn(chosen, b.dataset.way as Way, canSpeak())
+    const way = b.dataset.way as Way
+    if (way === 'voice' && voice.state === 'broken') return voice.hush()
+    const next = turn(chosen, way, canSpeak())
     if (!next) return setWays('One way has to stay on. Turn on another one first.')
     chosen = next
     setWays()
   }
 }
-findVoice(() => setWays())
+setWays()
+addEventListener('click', () => voice.unlock(), { once: true })
 
 function write(text: string[], beat: number) {
   stepEls.forEach((el, i) => {
@@ -178,7 +185,7 @@ let current: Now = { buzz: null, shown: null }
 
 openLive({
   started() {
-    hush()
+    voice.hush()
     clear()
     press(null)
     versus.hidden = true
@@ -206,16 +213,18 @@ openLive({
     company = new Company()
     clear()
     showDevice(failed ? FAILED : OFF)
-    // Someone who can't see the wrist must know that nothing is watching any more.
-    if (failed) tellHiker(FAILED.words.join('. '), 'gentle')
-    else hush()
+    if (failed) {
+      // Someone who can't see the wrist must know that nothing is watching any more.
+      show([], { buzz: NOT_WATCHING, shown: null })
+      tellHiker(NOT_WATCHING, FAILED.words.join('. '))
+    } else voice.hush()
     write(['Pick a real video or a situation.'], 0)
   },
 })
 // Lets go of the camera and microphone, also when the browser keeps the page to come back to.
 addEventListener('pagehide', () => {
   stopLive()
-  hush()
+  voice.hush()
 })
 
 // Links such as ?event=boar&at=4&view=rear open a fixed moment.
