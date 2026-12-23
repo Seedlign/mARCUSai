@@ -1,3 +1,4 @@
+import type { Clothes } from '../company/clothes.ts'
 import type { Named } from './names.ts'
 
 /** Something the finder saw. */
@@ -7,6 +8,8 @@ export interface Sighting {
   sure: number
   /** Only for an animal, and only when our namer is sure enough. Without it, it's just "animal". */
   named?: Named
+  /** Only for a person, when enough of their clothes can be seen. */
+  clothes?: Clothes
   /** Fractions of the video frame, from the top left. */
   box: Box
 }

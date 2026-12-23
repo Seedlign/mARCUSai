@@ -33,7 +33,7 @@ The PRD doesn't answer these. Each one is a named number or a short line in the 
 | Two things at once? | Strong before gentle. Then call, animal, failure, person, "something nearby" |
 | How close together? | 3 seconds apart, unless the next one is stronger. It waits up to 5 seconds, then it's dropped |
 | Only rustling, nothing seen? | Nothing. It could be the wind |
-| A person nobody checked? | Nothing, until #17 can tell new from familiar |
+| Someone who may be new or familiar? | Nothing, until it's sure. `docs/people.md` explains how it tells |
 
 ## How to use it
 
