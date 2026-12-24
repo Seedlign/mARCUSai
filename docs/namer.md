@@ -37,25 +37,10 @@ If something doesn't fit, the browser console says what is wrong and the site ke
 
 ## How the site cuts out the animal
 
-Prepare the training photos the same way. This gives the same picture as the site, apart from tiny differences in scaling:
+Prepare the training photos the same way. `training/photos/cut.py` does it for all of them ([photos.md](photos.md) explains how to run it). It finds and cuts with the same steps and numbers as the site, apart from tiny differences in scaling.
 
-```python
-from PIL import Image
-
-def cut_out(photo, x, y, w, h, size=224):
-    """x, y, w, h: the finder's box in pixels of this photo, from the top left."""
-    small = 640 / max(photo.size)  # the site works on a picture of 640 pixels
-    photo = photo.resize((round(photo.width * small), round(photo.height * small)), Image.BILINEAR)
-    x, y, w, h = (v * small for v in (x, y, w, h))
-    side = round(max(w, h))
-    def start(middle, whole):
-        return round((whole - side) / 2 if side > whole else min(whole - side, max(0, middle - side / 2)))
-    square = Image.new("RGB", (side, side), (114, 114, 114))
-    square.paste(photo, (-start(x + w / 2, photo.width), -start(y + h / 2, photo.height)))
-    return square.resize((size, size), Image.BILINEAR)
-```
-
-- **Far animals are blurry.** The site cuts from a picture that is 640 pixels on its longest side, so a far animal may be only 100 pixels wide. The code above does the same, so keep that step.
+- **A square around the animal,** as wide as the longest side of the finder's box. It moves inward at the edge of the picture. If it can't fit, the rest is grey (114, 114, 114).
+- **Far animals are blurry.** The site cuts from a picture that is 640 pixels on its longest side, so a far animal may be only 100 pixels wide. The script does the same, so keep that step.
 - **Several looks count together.** The site averages the scores of the last 5 looks at the same animal, about a second on a laptop, and compares that with `sureFrom`. It needs at least 2 looks for a name.
 - **At most 4 animals in one look.** In a herd they take turns, the ones without a name first, then the biggest.
 - **Only animals the finder is sure of**, from 0.5. A weaker one never gets a name.
