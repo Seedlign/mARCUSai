@@ -111,7 +111,7 @@ class Run(unittest.TestCase):
     ROWS = [{"group": g, "split": s, "url": f"https://example.org/photos/{n}/medium.jpeg"}
             for n, g, s in [(1, "bear", "train"), (2, "bear", "test"), (3, "bird", "train"), (4, "bird", "train")]]
 
-    def run_it(self, find, missing=(), wrong=(), left=()):
+    def run_it(self, find, missing=(), damaged=(), wrong=(), left=()):
         with tempfile.TemporaryDirectory() as folder:
             photos, out = Path(folder, "photos"), Path(folder, "cut")
             for row in self.ROWS:
@@ -119,6 +119,8 @@ class Run(unittest.TestCase):
                     to = cut.place(row, photos)
                     to.parent.mkdir(parents=True, exist_ok=True)
                     Image.new("RGB", (100, 80), "white").save(to)
+                    if row["url"].split("/")[-2] in damaged:
+                        to.write_bytes(to.read_bytes()[:300])
             for name in left:
                 Path(out, name).parent.mkdir(parents=True, exist_ok=True)
                 Path(out, name).write_text("from an older run")
@@ -143,7 +145,8 @@ class Run(unittest.TestCase):
         self.assertEqual(found[0]["w"], "0.5000", "the box stays in found.csv, so anyone can check it")
 
     def test_an_old_cut_out_goes_away(self):
-        old = ["train/bear/1.jpg", "test/bear/2.jpg"]
+        # Not wanted any more, nothing found, and one from a part that the photo is no longer in.
+        old = ["train/bear/1.jpg", "test/bear/2.jpg", "choose/bird/3.jpg"]
         answers = iter([[animal(0, 0, 0.5, 0.5)], [], [], []])
         _, files, _ = self.run_it(lambda photo: next(answers), wrong={"train/bear/1.jpeg"}, left=old)
         self.assertEqual(files, [])
@@ -153,16 +156,22 @@ class Run(unittest.TestCase):
         self.assertEqual(results, ["cut", "not downloaded", "cut", "cut"])
         self.assertEqual(len(files), 3)
 
+    def test_a_damaged_photo_does_not_stop_the_run(self):
+        results, files, found = self.run_it(lambda photo: [animal(0, 0, 0.5, 0.5)], damaged={"2"})
+        self.assertEqual(results, ["cut", "damaged", "cut", "cut"])
+        self.assertEqual((found[1]["photo"], len(files)), ("test/bear/2.jpeg", 3))
+
     def test_the_table_counts_every_photo_it_looked_at(self):
         text = cut.table(self.ROWS, ["cut", "no animal", "person", "no animal"])
-        self.assertIn("| bear | 50% | 1 | 0 | 0 |", text)
-        self.assertIn("| bird | 50% | 0 | 0 | 0 |", text)  # It saw one animal. A person is why there is no cut-out.
+        self.assertIn("| bear | 50% | 0% | 1 | 0 | 0 |", text)
+        self.assertIn("| bird | 50% | - | 0 | 0 | 0 |", text)  # It saw one animal. A person is why there is no cut-out.
 
     def test_a_missing_photo_is_not_one_the_finder_missed(self):
-        self.assertIn("| bear | 0% | 0 | 0 | 0 |", cut.table(self.ROWS, ["no animal", "not downloaded", "cut", "cut"]))
+        for result in ("not downloaded", "damaged"):
+            self.assertIn("| bear | 0% | - | 0 | 0 | 0 |", cut.table(self.ROWS, ["no animal", result, "cut", "cut"]))
 
     def test_a_box_on_something_else_did_not_find_the_animal(self):
-        self.assertIn("| bear | 50% | 0 | 0 | 0 |", cut.table(self.ROWS, ["wrong", "person", "cut", "cut"]))
+        self.assertIn("| bear | 50% | 100% | 0 | 0 | 0 |", cut.table(self.ROWS, ["wrong", "person", "cut", "cut"]))
 
     def test_it_uses_our_list_of_wrong_ones(self):
         with mock.patch.object(cut, "run", return_value=[]) as run, mock.patch.object(cut, "load_finder"), mock.patch("builtins.print"), tempfile.TemporaryDirectory() as folder:
@@ -170,6 +179,15 @@ class Run(unittest.TestCase):
         rows, *_, wrong = run.call_args.args
         self.assertIn("train/big cat/721192760.jpg", wrong)
         self.assertLessEqual(wrong, {cut.place(row, "").as_posix() for row in rows}, "not in photos.csv")
+
+    def test_never_over_other_files(self):
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(cut, "run") as run:
+            photo = Path(folder, "train", "bear", "1.jpg")
+            photo.parent.mkdir(parents=True)
+            photo.write_text("a training photo")
+            with self.assertRaises(SystemExit):
+                cut.main(folder, folder)
+            run.assert_not_called()
 
     def test_never_in_the_repo(self):
         with mock.patch.object(cut, "run") as run, self.assertRaises(SystemExit) as stop:

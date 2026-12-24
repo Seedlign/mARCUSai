@@ -6,48 +6,50 @@
 
 ## How to get them
 
-You need Python 3.9 or newer, and about 740 MB of space (measured on 200 of the photos, give or take 50 MB). Choose a folder outside the repo.
+You need Python 3.9 or newer with the packages `onnxruntime`, `pillow` and `numpy`, and about 740 MB of space (measured on 200 of the photos, give or take 50 MB). Choose a folder outside the repo.
 
 ```
 cd training/photos
+pip install onnxruntime pillow numpy
 python download.py ../../../marcus-photos
-python -m unittest        # checks the list. Needs no photos
+python -m unittest        # checks the list and the scripts. Needs no photos
 ```
 
 ## Cut out the animals
 
-The namer learns from cut-outs, not from whole photos, because a cut-out is what the site gives it. `cut.py` runs our finder on each photo and cuts out the biggest animal, the same way as the site. It needs about 85 MB of space, and took about half an hour on a laptop.
+The namer learns from cut-outs, not from whole photos, because a cut-out is what the site gives it. `cut.py` runs our finder on each photo and cuts the animal out with the same steps and numbers as the site. The site looks at up to four animals in a picture. Here we take only the one with the biggest box. It needs about 85 MB of space, and took about half an hour on a laptop.
 
 ```
-pip install onnxruntime pillow numpy
 python cut.py ../../../marcus-photos ../../../marcus-cut
-python -m unittest        # needs Pillow and numpy too
 ```
 
-It gives 4,239 cut-outs from the 5,467 photos (24 December 2026):
+It gives 4,243 cut-outs from the 5,467 photos (24 December 2026):
 
-| Group | Finder found the animal | `train` | `choose` | `test` |
-|---|---|---|---|---|
-| bear | 81% | 253 | 55 | 52 |
-| big cat | 80% | 234 | 52 | 50 |
-| wild pig | 85% | 244 | 54 | 51 |
-| monkey | 72% | 256 | 47 | 53 |
-| wolf or dog | 85% | 289 | 63 | 57 |
-| deer | 88% | 309 | 63 | 61 |
-| cattle | 92% | 319 | 70 | 66 |
-| elephant | 94% | 221 | 49 | 46 |
-| large lizard | 45% | 153 | 35 | 30 |
-| bird | 74% | 260 | 52 | 50 |
-| other animal | 81% | 321 | 69 | 62 |
-| held back | 67% | 0 | 0 | 193 |
+| Group | Finder found the animal | Only in `test` | `train` | `choose` | `test` |
+|---|---|---|---|---|---|
+| bear | 81% | 79% | 253 | 55 | 52 |
+| big cat | 80% | 81% | 234 | 52 | 51 |
+| wild pig | 85% | 85% | 244 | 54 | 51 |
+| monkey | 72% | 72% | 256 | 47 | 53 |
+| wolf or dog | 85% | 77% | 289 | 63 | 57 |
+| deer | 88% | 84% | 309 | 63 | 61 |
+| cattle | 92% | 88% | 319 | 70 | 66 |
+| elephant | 94% | 94% | 221 | 49 | 46 |
+| large lizard | 45% | 41% | 153 | 35 | 30 |
+| bird | 74% | 67% | 261 | 52 | 50 |
+| other animal | 81% | 75% | 321 | 69 | 63 |
+| held back | 67% | 67% | 0 | 0 | 194 |
+
+The first percentage counts every photo of the group, the second only the `test` photos. The last three columns are numbers of cut-outs.
 
 - **1,118 photos have no cut-out because the finder saw no animal**, or was less than 50% sure. The site would give no name there either.
-- **Large lizards are the weak spot.** The finder finds fewer than half of them. If we accept boxes it is only 20% sure of, it sees something in about two thirds, so this is mostly the finder and not the setting. A better namer can't fix it.
-- **57 photos have no cut-out because the finder's box is on something else:** a log, a rock, or another animal in the same photo. They are in `training/photos/wrong.csv`, with what the box shows. An AI assistant looked at all 4,296 cut-outs as small pictures and at the unclear ones up close, so a few wrong ones can still be there. Found one? Add a line to that file and run `cut.py` again.
-- **53 photos have no cut-out because there may be a person in it.** The finder can miss a person: three of the 57 wrong ones showed a person's leg, hair or shoe, and at least one cut-out that we kept shows part of a hand. Never put a cut-out in this repo.
+- **Large lizards are the weak spot.** The finder finds fewer than half of them. If we accept boxes it is only 20% sure of, it sees something in 66% of the 500 lizard photos instead of 46%, but nobody has checked how many of those extra boxes are on the lizard. A better namer can't fix this.
+- **53 photos have no cut-out because the finder's box is around something else:** a log, a rock, or another animal in the same photo. `training/photos/wrong.csv` lists them, with what is in the box. If the animal can be seen in the box of a `test` photo, the photo stays in, also when it is hard. Two of the 53 are of another kind: one shows only the remains of a cow, and one only loose feathers.
+- **How we found them:** an AI assistant looked at all 4,296 cut-outs as small pictures, and at the unclear ones up close. A few wrong ones can still be there. Found one? Add a line to `wrong.csv` and run `cut.py` again.
+- **Another 53 photos have no cut-out because there may be a person in it.** The finder can miss a person: three of the photos in `wrong.csv` showed a person's leg, hair or shoe, and at least one cut-out that we kept shows part of a hand. Never put a cut-out in this repo.
 - **`found.csv`**, next to the cut-outs, says what happened to each photo.
 
-**For the final test:** a score on the cut-outs only counts photos where the finder did its part. Next to it, report how often the finder found the animal, from the table above. For a large lizard, even a perfect namer is right in only about 45% of the photos.
+**For the final test:** a score on the cut-outs only counts photos where the finder did its part. Next to it, report how often the finder found the animal, from the column "Only in `test`". For a large lizard, even a perfect namer would be right in only about 41% of the test photos.
 
 ## What is in the list
 

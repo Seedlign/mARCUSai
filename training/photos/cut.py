@@ -4,7 +4,7 @@
 
 Needs the photos (download.py) and the Python packages onnxruntime, pillow and numpy.
 Each cut-out goes to <folder>/<split>/<group>/<number>.jpg. found.csv says what happened to each photo.
-Photos in wrong.csv get no cut-out: we looked, and the finder's box there is not on the animal.
+Photos in wrong.csv get no cut-out: we looked, and the finder's box there is around something else.
 """
 import csv
 import math
@@ -26,6 +26,8 @@ SURE = 0.5
 GREY = (114, 114, 114)
 KINDS = ("animal", "person")
 SIZE = 224
+SPLITS = ("train", "choose", "test")
+NOT_LOOKED = ("not downloaded", "damaged")
 
 
 def whole(n):
@@ -105,20 +107,25 @@ def load_finder(path=FINDER):
 
 def run(rows, photos, out, find, wrong=(), workers=4):
     out.mkdir(parents=True, exist_ok=True)
+    # An older run may have left cut-outs that we don't want any more, or that are now in another part.
+    for split in SPLITS:
+        for old in (out / split).rglob("*.jpg"):
+            old.unlink()
 
     def one(row):
         source = place(row, photos)
         if not source.exists():
             return "not downloaded", None
-        with Image.open(source) as opened:
-            photo = ImageOps.exif_transpose(opened).convert("RGB")
+        try:
+            with Image.open(source) as opened:
+                photo = ImageOps.exif_transpose(opened).convert("RGB")
+        except OSError:
+            return "damaged", None
         result, animal = pick(find(photo), *shrink(photo).size)
         if result == "cut" and place(row, "").as_posix() in wrong:
             result = "wrong"
-        to = place(row, out).with_suffix(".jpg")
-        # An older run may have left a cut-out that we don't want any more.
-        to.unlink(missing_ok=True)
         if result == "cut":
+            to = place(row, out).with_suffix(".jpg")
             to.parent.mkdir(parents=True, exist_ok=True)
             cut_out(photo, animal[2:]).save(to, quality=95)
         return result, animal
@@ -139,14 +146,16 @@ def table(rows, results):
     """For each group: how often the finder found the animal, and the cut-outs in each part."""
     looked, found, cuts = Counter(), Counter(), Counter()
     for row, result in zip(rows, results):
-        if result != "not downloaded":
-            looked[row["group"]] += 1
-            found[row["group"]] += result not in ("no animal", "wrong")
+        if result not in NOT_LOOKED:
+            for part in ("all", row["split"]):
+                looked[row["group"], part] += 1
+                found[row["group"], part] += result not in ("no animal", "wrong")
             cuts[row["group"], row["split"]] += result == "cut"
-    lines = ["| Group | Finder found the animal | `train` | `choose` | `test` |", "|---|---|---|---|---|"]
-    for group, n in looked.items():
-        parts = " | ".join(str(cuts[group, split]) for split in ("train", "choose", "test"))
-        lines.append(f"| {group} | {100 * found[group] / n:.0f}% | {parts} |")
+    lines = ["| Group | Finder found the animal | Only in `test` | `train` | `choose` | `test` |", "|---|---|---|---|---|---|"]
+    for group in dict.fromkeys(row["group"] for row in rows):
+        rates = " | ".join(f"{100 * found[group, part] / looked[group, part]:.0f}%" if looked[group, part] else "-" for part in ("all", "test"))
+        parts = " | ".join(str(cuts[group, split]) for split in SPLITS)
+        lines.append(f"| {group} | {rates} | {parts} |")
     return "\n".join(lines)
 
 
@@ -154,6 +163,8 @@ def main(photos, out):
     out = Path(out).resolve()
     if out.is_relative_to(REPO):
         sys.exit("Choose a folder outside the repo. The cut-outs must never be committed.")
+    if out.exists() and any(out.iterdir()) and not (out / "found.csv").exists():
+        sys.exit("That folder has other things in it. Choose an empty one, because this script deletes old cut-outs.")
     with open(HERE / "photos.csv", encoding="utf-8", newline="") as f:
         rows = list(csv.DictReader(f))
     with open(HERE / "wrong.csv", encoding="utf-8", newline="") as f:
@@ -161,8 +172,8 @@ def main(photos, out):
     results = run(rows, Path(photos), out, load_finder(), wrong)
     print(table(rows, results))
     print(", ".join(f"{result}: {n}" for result, n in Counter(results).most_common()))
-    if "not downloaded" in results:
-        sys.exit("Some photos are missing. Run download.py first.")
+    if any(result in NOT_LOOKED for result in results):
+        sys.exit("Some photos are missing or damaged. found.csv says which. Delete the damaged ones and run download.py again.")
 
 
 if __name__ == "__main__":
