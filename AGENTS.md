@@ -21,7 +21,7 @@ Tests use Node's own test runner, so there is nothing extra to install. A test i
 docs/prd/PRD-marcus.md   what we build, how it behaves, the module interfaces
 docs/adr/                why it is designed this way
 docs/workflow.md         how we work
-docs/namer.md            the file format our own animal model must have
+docs/namer.md            our own animal model: how good it is, its mistakes, how to train it, its file format
 docs/trials.md           how to run the test clips, and the format of the plan
 docs/photos.md           the photos our animal model learns from, how to get them and cut out the animals
 docs/listener.md         how the site hears, and the file format our own sound model must have
@@ -42,6 +42,7 @@ site/src/live/           runs the finder and the listener on a clip or webcam an
 site/src/offline/        keeps the site and the AI on the device, so it works without internet
 site/src/trials/         the page trials.html: test clips through our AI and the simple alarms, saved as a table
 training/photos/         the list of training photos, and the scripts that made it, download it and cut out the animals
+training/namer/          trains our own animal model on the cut-outs, and counts how often it is right
 training/sound/          makes the site's sound model file from Google's
 ```
 
