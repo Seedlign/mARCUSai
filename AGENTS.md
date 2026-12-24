@@ -23,6 +23,7 @@ docs/adr/                why it is designed this way
 docs/workflow.md         how we work
 docs/namer.md            the file format our own animal model must have
 docs/trials.md           how to run the test clips, and the format of the plan
+docs/photos.md           the photos our animal model learns from, and how to get them
 docs/listener.md         how the site hears, and the file format our own sound model must have
 docs/people.md           how the site tells new people from familiar ones, without faces
 docs/alerts.md           how an alert reaches the hiker: voice, vibration and screen
@@ -40,6 +41,7 @@ site/src/company/        remembers people by the colours of their clothes, in me
 site/src/live/           runs the finder and the listener on a clip or webcam and tells the page what they found
 site/src/offline/        keeps the site and the AI on the device, so it works without internet
 site/src/trials/         the page trials.html: test clips through our AI and the simple alarms, saved as a table
+training/photos/         the list of training photos, and the scripts that made it and download it
 training/sound/          makes the site's sound model file from Google's
 ```
 
