@@ -63,6 +63,18 @@ class Site(unittest.TestCase):
         self.assertEqual(train.GROUPS, [*names, "other animal"])
 
 
+class Score(unittest.TestCase):
+    def test_the_model_gets_the_same_numbers_as_in_training(self):
+        with tempfile.TemporaryDirectory() as folder, mock.patch("onnxruntime.InferenceSession") as session:
+            Path(folder, "namer.json").write_text(json.dumps({"mean": train.MEAN, "std": train.STD}))
+            file = Path(folder, "a.png")
+            picture = Image.fromarray(np.random.default_rng(1).integers(0, 256, (224, 224, 3), np.uint8))
+            picture.save(file)
+            score.load_model(folder)[1](file)
+            (given,) = session.return_value.run.call_args.args[1].values()
+        np.testing.assert_allclose(given[0], train.to_numbers(picture).numpy(), atol=1e-5)
+
+
 class Train(unittest.TestCase):
     def test_from_cut_outs_to_a_model(self):
         with tempfile.TemporaryDirectory() as folder, mock.patch("builtins.print"):
