@@ -4,7 +4,7 @@ import { GREY, toLayers } from './layers'
 import { Names, cutOut, nextOf, readScores, readSettings } from './names'
 import { sizeOf } from './place'
 
-// Both are missing until our own model is trained (#11). Then add the two files, and nothing here changes.
+// Our own model. docs/namer.md says how good it is and how to train it. Without the two files every animal is just "animal".
 const [modelUrl] = Object.values(import.meta.glob<string>('./model/namer.onnx', { eager: true, query: '?url', import: 'default' }))
 const [file] = Object.values(import.meta.glob('./model/namer.json', { eager: true, import: 'default' }))
 

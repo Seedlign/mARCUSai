@@ -63,6 +63,10 @@ Both models run inside the visitor's browser with ONNX Runtime Web, using WebGPU
 - The browser may still delete them when the device is full. Private windows forget them when they close.
 - IMP-002 was checked on a laptop in Chrome with the server switched off: the page opened again, and the AI found the animal in the monkey clip. Not checked: a real phone, Safari and Firefox.
 
+## Note, 24 December 2026: the namer adds 9 MB (#11)
+
+- The big files are now about 88 MB, not 79 MB, because the site also has our own animal model.
+
 ## References
 
 - **REF-001**: `docs/prd/PRD-marcus.md`
