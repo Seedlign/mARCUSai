@@ -4,6 +4,7 @@
 
 Needs the photos (download.py) and the Python packages onnxruntime, pillow and numpy.
 Each cut-out goes to <folder>/<split>/<group>/<number>.jpg. found.csv says what happened to each photo.
+Photos in wrong.csv get no cut-out: we looked, and the finder's box there is not on the animal.
 """
 import csv
 import math
@@ -102,7 +103,7 @@ def load_finder(path=FINDER):
     return find
 
 
-def run(rows, photos, out, find, workers=4):
+def run(rows, photos, out, find, wrong=(), workers=4):
     out.mkdir(parents=True, exist_ok=True)
 
     def one(row):
@@ -112,8 +113,12 @@ def run(rows, photos, out, find, workers=4):
         with Image.open(source) as opened:
             photo = ImageOps.exif_transpose(opened).convert("RGB")
         result, animal = pick(find(photo), *shrink(photo).size)
-        if animal:
-            to = place(row, out).with_suffix(".jpg")
+        if result == "cut" and place(row, "").as_posix() in wrong:
+            result = "wrong"
+        to = place(row, out).with_suffix(".jpg")
+        # An older run may have left a cut-out that we don't want any more.
+        to.unlink(missing_ok=True)
+        if result == "cut":
             to.parent.mkdir(parents=True, exist_ok=True)
             cut_out(photo, animal[2:]).save(to, quality=95)
         return result, animal
@@ -131,17 +136,17 @@ def run(rows, photos, out, find, workers=4):
 
 
 def table(rows, results):
-    """For each group: how often the finder saw an animal, and the cut-outs in each part."""
-    looked, saw, cuts = Counter(), Counter(), Counter()
+    """For each group: how often the finder found the animal, and the cut-outs in each part."""
+    looked, found, cuts = Counter(), Counter(), Counter()
     for row, result in zip(rows, results):
         if result != "not downloaded":
             looked[row["group"]] += 1
-            saw[row["group"]] += result != "no animal"
+            found[row["group"]] += result not in ("no animal", "wrong")
             cuts[row["group"], row["split"]] += result == "cut"
-    lines = ["| Group | Finder saw an animal | `train` | `choose` | `test` |", "|---|---|---|---|---|"]
+    lines = ["| Group | Finder found the animal | `train` | `choose` | `test` |", "|---|---|---|---|---|"]
     for group, n in looked.items():
         parts = " | ".join(str(cuts[group, split]) for split in ("train", "choose", "test"))
-        lines.append(f"| {group} | {100 * saw[group] / n:.0f}% | {parts} |")
+        lines.append(f"| {group} | {100 * found[group] / n:.0f}% | {parts} |")
     return "\n".join(lines)
 
 
@@ -151,7 +156,9 @@ def main(photos, out):
         sys.exit("Choose a folder outside the repo. The cut-outs must never be committed.")
     with open(HERE / "photos.csv", encoding="utf-8", newline="") as f:
         rows = list(csv.DictReader(f))
-    results = run(rows, Path(photos), out, load_finder())
+    with open(HERE / "wrong.csv", encoding="utf-8", newline="") as f:
+        wrong = {line["photo"] for line in csv.DictReader(f)}
+    results = run(rows, Path(photos), out, load_finder(), wrong)
     print(table(rows, results))
     print(", ".join(f"{result}: {n}" for result, n in Counter(results).most_common()))
     if "not downloaded" in results:

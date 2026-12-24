@@ -111,7 +111,7 @@ class Run(unittest.TestCase):
     ROWS = [{"group": g, "split": s, "url": f"https://example.org/photos/{n}/medium.jpeg"}
             for n, g, s in [(1, "bear", "train"), (2, "bear", "test"), (3, "bird", "train"), (4, "bird", "train")]]
 
-    def run_it(self, find, missing=()):
+    def run_it(self, find, missing=(), wrong=(), left=()):
         with tempfile.TemporaryDirectory() as folder:
             photos, out = Path(folder, "photos"), Path(folder, "cut")
             for row in self.ROWS:
@@ -119,7 +119,10 @@ class Run(unittest.TestCase):
                     to = cut.place(row, photos)
                     to.parent.mkdir(parents=True, exist_ok=True)
                     Image.new("RGB", (100, 80), "white").save(to)
-            results = cut.run(self.ROWS, photos, out, find, workers=1)
+            for name in left:
+                Path(out, name).parent.mkdir(parents=True, exist_ok=True)
+                Path(out, name).write_text("from an older run")
+            results = cut.run(self.ROWS, photos, out, find, wrong, workers=1)
             files = sorted(p.relative_to(out).as_posix() for p in out.rglob("*.jpg"))
             with open(out / "found.csv", encoding="utf-8", newline="") as f:
                 return results, files, list(csv.DictReader(f))
@@ -131,6 +134,19 @@ class Run(unittest.TestCase):
         self.assertEqual(files, ["train/bear/1.jpg", "train/bird/4.jpg"])
         self.assertEqual([(r["photo"], r["result"]) for r in found],
                          [("train/bear/1.jpeg", "cut"), ("test/bear/2.jpeg", "no animal"), ("train/bird/3.jpeg", "person"), ("train/bird/4.jpeg", "cut")])
+
+    def test_no_cut_out_when_the_box_is_not_on_the_animal(self):
+        answers = iter([[animal(0, 0, 0.5, 0.5)], [], [animal(0, 0, 0.5, 0.5)], [animal(0, 0, 0.5, 0.5)]])
+        results, files, found = self.run_it(lambda photo: next(answers), wrong={"train/bear/1.jpeg", "test/bear/2.jpeg"})
+        self.assertEqual(results, ["wrong", "no animal", "cut", "cut"])
+        self.assertEqual(files, ["train/bird/3.jpg", "train/bird/4.jpg"])
+        self.assertEqual(found[0]["w"], "0.5000", "the box stays in found.csv, so anyone can check it")
+
+    def test_an_old_cut_out_goes_away(self):
+        old = ["train/bear/1.jpg", "test/bear/2.jpg"]
+        answers = iter([[animal(0, 0, 0.5, 0.5)], [], [], []])
+        _, files, _ = self.run_it(lambda photo: next(answers), wrong={"train/bear/1.jpeg"}, left=old)
+        self.assertEqual(files, [])
 
     def test_a_photo_that_is_not_there(self):
         results, files, _ = self.run_it(lambda photo: [animal(0, 0, 0.5, 0.5)], missing={"2"})
@@ -144,6 +160,16 @@ class Run(unittest.TestCase):
 
     def test_a_missing_photo_is_not_one_the_finder_missed(self):
         self.assertIn("| bear | 0% | 0 | 0 | 0 |", cut.table(self.ROWS, ["no animal", "not downloaded", "cut", "cut"]))
+
+    def test_a_box_on_something_else_did_not_find_the_animal(self):
+        self.assertIn("| bear | 50% | 0 | 0 | 0 |", cut.table(self.ROWS, ["wrong", "person", "cut", "cut"]))
+
+    def test_it_uses_our_list_of_wrong_ones(self):
+        with mock.patch.object(cut, "run", return_value=[]) as run, mock.patch.object(cut, "load_finder"), mock.patch("builtins.print"), tempfile.TemporaryDirectory() as folder:
+            cut.main(folder, folder)
+        rows, *_, wrong = run.call_args.args
+        self.assertIn("train/big cat/721192760.jpg", wrong)
+        self.assertLessEqual(wrong, {cut.place(row, "").as_posix() for row in rows}, "not in photos.csv")
 
     def test_never_in_the_repo(self):
         with mock.patch.object(cut, "run") as run, self.assertRaises(SystemExit) as stop:
