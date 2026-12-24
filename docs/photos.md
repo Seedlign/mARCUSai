@@ -1,12 +1,12 @@
 # The training photos
 
-`training/photos/photos.csv` lists the 5,448 photos our animal model (the namer) can learn from and be tested on. They come from [iNaturalist](https://www.inaturalist.org), where people post animals they saw. The photos themselves are not in this repo.
+`training/photos/photos.csv` lists the 5,467 photos our animal model (the namer) can learn from and be tested on. They come from [iNaturalist](https://www.inaturalist.org), where people post animals they saw. The photos themselves are not in this repo.
 
 **Not checked yet:** nobody has looked at the photos. The list was made from facts on iNaturalist only.
 
 ## How to get them
 
-You need Python 3.9 or newer, and about 710 MB of space (measured on 200 of the photos, give or take 55 MB). Choose a folder outside the repo.
+You need Python 3.9 or newer, and about 740 MB of space (measured on 200 of the photos, give or take 50 MB). Choose a folder outside the repo.
 
 ```
 cd training/photos
@@ -18,41 +18,44 @@ python -m unittest        # checks the list. Needs no photos
 
 | Group | Learn (`train`) | Settings (`choose`) | Final test (`test`) |
 |---|---|---|---|
-| bear | 350 | 75 | 75 |
-| big cat | 307 | 65 | 65 |
-| wild pig | 299 | 63 | 63 |
+| bear | 312 | 66 | 66 |
+| big cat | 294 | 63 | 63 |
+| wild pig | 290 | 61 | 61 |
 | monkey | 350 | 75 | 75 |
 | wolf or dog | 350 | 75 | 75 |
 | deer | 350 | 75 | 75 |
-| cattle | 340 | 72 | 72 |
-| elephant | 226 | 48 | 48 |
+| cattle | 350 | 75 | 75 |
+| elephant | 238 | 51 | 51 |
 | large lizard | 350 | 75 | 75 |
 | bird | 350 | 75 | 75 |
-| other animal | 350 | 75 | 75 |
-| held back | 0 | 0 | 280 |
+| other animal | 392 | 84 | 84 |
+| held back | 0 | 0 | 291 |
 
 - **`choose`** is for picking settings, such as `sureFrom` in [namer.md](namer.md).
 - **`test`** is only for the final numbers. Don't look at the results and then change the model.
-- **held back** are animals the model never learns from: kangaroo, tortoise, sloth, armadillo, anteater, porcupine, rhino and tapir. The site should say "animal" for them.
+- **held back** are animals the model never learns from: kangaroo, tortoise, sloth, armadillo, anteater, hedgehog, badger, otter, weasel, porcupine, rhino and tapir. The site should say "animal" for them.
 
-Each row has the group, the kind of animal, its scientific name, the part, the sighting, the licence, the credit, the page it came from, and the address of the photo.
+Each row has the group, the kind of animal, its scientific name, the part, the sighting, the day, the licence, the credit, the page it came from, and the address of the photo.
 
 ## How we chose
 
 - **Licence:** only CC0, CC BY and CC BY-SA. Every group has enough of these, so we use no "non-commercial" photos.
-- **What it shows:** the living animal, as marked on iNaturalist. No tracks, droppings or dead animals.
-- **Is the name right:** other people on iNaturalist agreed on it. For dogs and cows we also take photos that nobody confirmed, because iNaturalist doesn't confirm pets and farm animals.
+- **What it shows:** the animal itself, not tracks or droppings, as people marked it on iNaturalist. We leave out animals marked as dead, but a dead one that nobody marked can still be in the list.
+- **Is the name right:** other people on iNaturalist agreed on it. For dogs, house cats, cows and water buffalo we also take photos that nobody confirmed, because iNaturalist doesn't confirm pets and farm animals.
 - **Not too many alike:** one photo from each post, and at most 4 from one photographer for each kind of animal.
-- **Same sighting:** two photos in a group count as one sighting when they are from the same photographer, or show the same species on the same day within about 50 km. A sighting is never in two parts. This puts some photos together that are really different sightings, which does no harm.
+- **Same sighting:** two photos count as one sighting when they are from the same photographer, or show the same species on the same day within about 50 km. A sighting is never in two parts, also when it has animals from two groups. This puts some photos together that are really different sightings, which does no harm.
+- **Held-back animals** come only from photographers who have no other photo in the list. That is why there are only 13 or 14 each of porcupine, rhino and tapir.
+- **Credit:** the name that the photographer chose on iNaturalist. We leave out photos where that name holds an email address, a web address or a long number.
 
 ## What to know before training
 
 - Most photos are sharp and taken by day, by someone who saw the animal. A clip on a backpack sees worse pictures. The [test clips](trials.md) show how much that matters.
-- Bears are mostly American black bears, wild pigs mostly wild boar, and big cats mostly lions.
+- Some groups lean to one animal. Wild pigs are 78% wild boar, elephants are 75% African bush elephants, and bears are almost all American black bears or brown bears. Only 26 photos show bears of Asia.
 - Run the finder on the photos first and cut the animals out, as in [namer.md](namer.md).
-- `make_list.py` made the list on 23 December 2026. It chooses at random, so a new run gives another list. Don't run it again after the training starts.
+- `make_list.py` made the list on 24 December 2026. It chooses at random, so a new run gives another list. Don't run it again after the training starts.
 
 ## For the team to decide
 
 1. Foxes are not in the list. Are they "wolf or dog" or "other animal"?
-2. Do the competition's rules allow public photos like these? That is ticket #1.
+2. Small cats, such as house cats and lynxes, are in "other animal", so that the model doesn't call them a big cat. Is that right?
+3. Do the competition's rules allow public photos like these? That is ticket #1.
