@@ -1,6 +1,6 @@
 # marcus: design note
 
-> **Draft for #22. It describes the finished version.** `[…]` marks a number we don't have yet, and nothing here may be filled in by guessing. Not built yet: our animal model (#11), our sound model (#13) and the trials (#21). Take this box out when they are done.
+> **Draft for #22. It describes the finished version.** `[…]` marks a number we don't have yet, and nothing here may be filled in by guessing. Not built yet: our sound model (#13) and the trials (#21). Take this box out when they are done.
 
 **The problem.** A hiker can't see what is behind them. A hiker who is deaf may not hear a call for help, and one who is blind can't look around for an animal. marcus is a design for a clip on the back of a backpack. It looks behind the hiker, listens all around, and tells them by voice, vibration and screen. There is no real clip yet. We built a website: real trail video and sound go through the AI, and a 3D hiker shows what the clip would do.
 

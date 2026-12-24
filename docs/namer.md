@@ -21,8 +21,12 @@ Trained on 24 December 2026 from 2,860 cut-outs. The final test ran once, on 774
 | other animal | 63 | - | 11% | 89% | 75% |
 | held back | 194 | - | 16% | 84% | 67% |
 
-- **When it gives a name to an animal from the first 11 rows, the name is right 97% of the time** (370 of 381).
-- **Animals it never trained on** ("held back", such as kangaroos and tortoises): it says "animal" for 162 of 194, and gives the other 32 a wrong name.
+The last column comes from [photos.md](photos.md), the others from `score.py`.
+
+- **When it gives a name to an animal from the first 11 rows, the name is right 97% of the time** (370 of 381). With the held-back animals it is 90% (370 of 413), because every name for those is wrong.
+- **Animals we held back from the training,** such as kangaroos and tortoises: it says "animal" for 162 of 194, and gives the other 32 a wrong name.
+- **The model we started from may have seen some of those.** It learned from ImageNet, and its list has wallabies, armadillos, sloths, badgers, otters, weasels and porcupines. We didn't check for the same photos either. For tortoises, rhinos, tapirs and anteaters, which we don't find in that list, it says "animal" for 43 of 57 (75%).
+- **Few Asian bears and tigers.** The test has one Asian bear and one tiger, so the scores for "bear" and "big cat" say almost nothing about them ([photos.md](photos.md)).
 - **The last column matters too.** The other columns only count photos where the finder found the animal. It misses more than half of the large lizards, and then there is no name at all.
 - With 30 to 66 cut-outs in a group, one photo is 2 or 3 percentage points. Small differences between groups mean nothing.
 - These are single photos. On a video the site averages up to 5 looks. How well that works on real trail clips is what the [test clips](trials.md) will show.
@@ -57,7 +61,7 @@ python -m unittest
 
 - **Picking settings happens on `choose` only.** The rule for `sureFrom` was fixed before the first training: the lowest score, from 0.5, where at least 95% of the names on `choose` are right.
 - **We trained twice.** Twice as many rounds gave 86.1% instead of 85.3% on `choose`, counting the highest score and every group the same. We had decided to switch only for 1.5 points or more, so we kept the first.
-- **The final test is used up.** `python score.py ... test` makes the table above, and refuses a second time in the same folder. Don't change the model because of these results. A new model needs new test photos.
+- **The final test is used up.** `python score.py ... test` makes the table above, except the last column, and refuses a second time in the same folder. Don't change the model because of these results. A new model needs new test photos.
 
 # The file format
 
