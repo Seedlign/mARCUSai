@@ -50,7 +50,7 @@ Each row has the group, the kind of animal, its scientific name, the part, the s
 ## What to know before training
 
 - Most photos are sharp and taken by day, by someone who saw the animal. A clip on a backpack sees worse pictures. The [test clips](trials.md) show how much that matters.
-- Some groups lean to one animal. Wild pigs are 78% wild boar, elephants are 75% African bush elephants, and bears are almost all American black bears or brown bears. Only 26 photos show bears of Asia.
+- Some groups lean to one animal. Wild pigs are 78% wild boar, elephants are 75% African bush elephants, and bears are almost all American black bears or brown bears. Only 30 photos show an Asian black bear, a sun bear or a sloth bear.
 - Run the finder on the photos first and cut the animals out, as in [namer.md](namer.md).
 - `make_list.py` made the list on 24 December 2026. It chooses at random, so a new run gives another list. Don't run it again after the training starts.
 
