@@ -120,12 +120,13 @@ class Train(unittest.TestCase):
             def learn(model, *_):
                 train.nn.init.constant_(model.classifier[1].bias, next(rounds))
             with mock.patch.object(train, "learn", learn), mock.patch.object(train, "save") as save, \
-                    mock.patch.object(train, "look", return_value=np.eye(len(train.GROUPS))), \
+                    mock.patch.object(train, "look", return_value=np.eye(len(train.GROUPS))) as look, \
                     mock.patch.object(train, "right_by_group", side_effect=[{"bear": n} for n in (0.5, 0.9, 0.7, 0.9)]), \
                     mock.patch.object(train, "choose_cut_off", return_value=0.61) as choose:
                 train.main(cuts, out, rounds=3)
             model, sure_from, _ = save.call_args.args
             self.assertEqual((float(model.classifier[1].bias[0]), sure_from), (2, 0.61))
+            self.assertEqual({file.name for call in look.call_args_list for file, _ in call.args[1]}, {"c.jpg"}, "it judges on choose only")
             self.assertEqual(choose.call_args.args[0], train.GROUPS, "one cut-out of each group in choose, and none from train")
 
     def test_a_group_without_cut_outs(self):
