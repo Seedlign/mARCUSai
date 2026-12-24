@@ -108,6 +108,26 @@ class Train(unittest.TestCase):
             score.main(out, cuts, "choose")
             score.main(out, cuts, "choose")
 
+    def test_it_keeps_the_best_round_and_picks_the_cut_off_on_choose(self):
+        with tempfile.TemporaryDirectory() as folder, mock.patch("builtins.print"):
+            cuts, out, rounds = Path(folder, "cut"), Path(folder, "out"), iter([1, 2, 3])
+            for group in train.GROUPS:
+                for split, names in (("train", "ab"), ("choose", "c")):
+                    (cuts / split / group).mkdir(parents=True)
+                    for name in names:
+                        Image.new("RGB", (224, 224)).save(cuts / split / group / f"{name}.jpg")
+
+            def learn(model, *_):
+                train.nn.init.constant_(model.classifier[1].bias, next(rounds))
+            with mock.patch.object(train, "learn", learn), mock.patch.object(train, "save") as save, \
+                    mock.patch.object(train, "look", return_value=np.eye(len(train.GROUPS))), \
+                    mock.patch.object(train, "right_by_group", side_effect=[{"bear": n} for n in (0.5, 0.9, 0.7, 0.9)]), \
+                    mock.patch.object(train, "choose_cut_off", return_value=0.61) as choose:
+                train.main(cuts, out, rounds=3)
+            model, sure_from, _ = save.call_args.args
+            self.assertEqual((float(model.classifier[1].bias[0]), sure_from), (2, 0.61))
+            self.assertEqual(choose.call_args.args[0], train.GROUPS, "one cut-out of each group in choose, and none from train")
+
     def test_a_group_without_cut_outs(self):
         with tempfile.TemporaryDirectory() as folder, self.assertRaises(SystemExit):
             train.main(folder, Path(folder, "out"))
