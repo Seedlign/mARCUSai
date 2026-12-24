@@ -1,10 +1,11 @@
-"""Downloads the photos in photos.csv, about 710 MB, to a folder outside the repo.
+"""Downloads the photos in photos.csv, about 740 MB, to a folder outside the repo.
 
     python download.py ../../../marcus-photos
 
 Each photo goes to <folder>/<split>/<group>/<number>.jpg. Run it again to get what is missing.
 """
 import csv
+import http.client
 import sys
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
@@ -40,8 +41,8 @@ def save(row, folder, get=get):
         part = to.with_suffix(".part")
         part.write_bytes(photo)
         part.replace(to)
-    except OSError as e:
-        return f"{row['url']}: {e}"
+    except (OSError, http.client.HTTPException) as e:
+        return f"{row['url']}: {e!r}"
     return None
 
 

@@ -7,6 +7,7 @@ download.py. A new run gives other photos, so don't run it again after the train
 """
 import csv
 import hashlib
+import html
 import json
 import re
 import time
@@ -16,7 +17,7 @@ from collections import Counter
 from pathlib import Path
 
 HERE = Path(__file__).parent
-COLUMNS = ["group", "kind", "animal", "split", "sighting", "licence", "credit", "source", "url"]
+COLUMNS = ["group", "kind", "animal", "split", "sighting", "day", "licence", "credit", "source", "url"]
 OPEN = ("cc0", "cc-by", "cc-by-sa")
 # Someone who took hundreds of photos of one herd would make the model learn that herd.
 PER_PERSON = 4
@@ -25,25 +26,31 @@ PER_PERSON = 4
 # The names of the groups are the ones in docs/namer.md.
 WILD, ANY = "research", "research,casual"  # Pets and farm animals are always "casual" there.
 GROUPS = {
-    "bear": {"bears": (41636, 500, WILD)},
-    "big cat": {"lion, tiger, leopard, jaguar": (41962, 300, WILD), "puma": (42007, 150, WILD), "cheetah": (41954, 50, WILD)},
+    "bear": {"brown bear": (41641, 200, WILD), "bears of Asia": ("41647,41655,41651", 50, WILD), "all bears": (41636, 250, WILD)},
+    "big cat": {
+        "tiger, leopard, jaguar": ("41967,41963,41970", 230, WILD), "lion": (41964, 100, WILD),
+        "puma": (42007, 150, WILD), "cheetah": (41954, 50, WILD),
+    },
     "wild pig": {"pigs": (42118, 500, WILD)},
     "monkey": {"monkeys of Africa and Asia": (43443, 300, WILD), "monkeys of the Americas": (554251, 200, WILD)},
-    "wolf or dog": {"wolf, coyote, jackal": (42044, 250, WILD), "dog": (47144, 250, ANY)},
+    "wolf or dog": {"wolf": (42048, 130, WILD), "dog": (47144, 220, ANY), "coyote, jackal and others": (42044, 150, WILD)},
     "deer": {"deer": (42158, 500, WILD)},
-    "cattle": {"buffalo and bison": (846321, 250, WILD), "cow": (74113, 250, ANY)},
-    "elephant": {"elephants": (43692, 500, WILD)},
+    "cattle": {"water buffalo": (42242, 60, ANY), "bison, buffalo and others": (846321, 220, WILD), "cow": (74113, 220, ANY)},
+    "elephant": {"elephant of Asia": (43697, 80, WILD), "all elephants": (43692, 420, WILD)},
     "large lizard": {"monitor lizards": (39393, 300, WILD), "iguanas": (35341, 200, WILD)},
     "bird": {"birds on the ground, such as junglefowl": (573, 250, WILD), "all birds": (3, 250, WILD)},
     "other animal": {
-        "horse and zebra": (43328, 85, WILD), "rabbit": (43095, 85, WILD), "squirrel": (45933, 85, WILD),
-        "raccoon": (41660, 85, WILD), "goat": (42348, 80, WILD), "sheep": (42387, 80, WILD),
+        "horse and zebra": (43328, 70, WILD), "rabbit": (43095, 70, WILD), "squirrel": (45933, 70, WILD),
+        "raccoon": (41660, 70, WILD), "goat": (42348, 70, WILD), "sheep": (42387, 70, WILD),
+        # So that a cat is not called a big cat.
+        "house cat": (118552, 70, ANY), "lynx, ocelot and other small cats": ("41973,41986,41945", 70, WILD),
     },
 }
 # The model never sees these. It should say "animal".
 HELD_BACK = {
     "kangaroo": (42864, 50, WILD), "tortoise": (40019, 50, WILD), "sloth, armadillo, anteater": (848322, 50, WILD),
     "porcupine": (44167, 40, WILD), "rhino": (43341, 50, WILD), "tapir": (43351, 40, WILD),
+    "hedgehog": (43011, 50, WILD), "badger, otter, weasel": (41770, 50, WILD),
 }
 
 
@@ -63,9 +70,18 @@ def usable(o):
     for p in o["photos"]:
         size = p.get("original_dimensions") or {}
         if (p["license_code"] in OPEN and "inaturalist-open-data" in p["url"] and not p.get("hidden")
-                and max(size.get("width", 0), size.get("height", 0)) >= 500 and not re.search(r"\S@\S", p["attribution"])):
+                and max(size.get("width", 0), size.get("height", 0)) >= 500 and credit(o, p)):
             return p
     return None
+
+
+def credit(o, photo):
+    """Who to name. None when the name is really an email, a web address or a long number, such as a phone or account."""
+    text = photo["attribution"]
+    if photo["license_code"] == "cc0":  # iNaturalist gives no name for these.
+        text = f"{o['user'].get('name') or o['user']['login']}, no rights reserved (CC0)"
+    text = " ".join(html.unescape(text).split())
+    return None if re.search(r"\S@\S|https?:|www\.|\w\.(com|org|net)\b|\d[\d ()-]{6,}\d", text) else text
 
 
 def choose(observations, wanted):
@@ -106,20 +122,33 @@ def alike(a, b):
     return all(abs(float(x) - float(y)) <= 0.5 for x, y in zip(a["location"].split(","), b["location"].split(",")))
 
 
-def split(where):
-    """train to learn from, choose to pick settings such as sureFrom, test for the final numbers. A sighting stays whole."""
-    sizes = Counter(where)
-    want = {"test": 0.15 * len(where), "choose": 0.15 * len(where)}
+def split(where, groups):
+    """train to learn from, choose to pick settings such as sureFrom, test for the final numbers.
+
+    A sighting stays whole, also when it has photos in more than one group. With a held-back animal in it, all of it is test.
+    """
+    sizes = Counter(groups)
+    inside = {s: Counter() for s in where}
+    for s, group in zip(where, groups):
+        inside[s][group] += 1
+
+    def order(s):
+        # Looks random, but is the same every time.
+        return "held back" not in inside[s], hashlib.sha256(str(s).encode()).hexdigest()
+
+    def fits(s, p):
+        return all(got[p, g] + n <= 0.15 * sizes[g] for g, n in inside[s].items())
+
     got, part = Counter(), {}
-    # In an order that looks random but is the same every time.
-    for s in sorted(sizes, key=lambda s: hashlib.sha256(str(s).encode()).hexdigest()):
-        part[s] = next((p for p in want if got[p] + sizes[s] <= want[p]), "train")
-        got[part[s]] += sizes[s]
+    for s in sorted(inside, key=order):
+        part[s] = "test" if "held back" in inside[s] else next((p for p in ("test", "choose") if fits(s, p)), "train")
+        for g, n in inside[s].items():
+            got[part[s], g] += n
     return [part[s] for s in where]
 
 
-def find(kinds, taken):
-    """The chosen observations of one group, each with its kind."""
+def find(kinds, taken, avoid=()):
+    """The chosen observations of one group, each with its kind. No photo that is taken, and nobody we avoid."""
     found = []
     for kind, (number, wanted, quality) in kinds.items():
         pages, chosen = [], []
@@ -127,29 +156,33 @@ def find(kinds, taken):
         for page in range(1, 9):
             new = ask(taxon_id=number, quality_grade=quality, photo_license=",".join(OPEN), term_id=22, term_value_id=24,
                       order_by="random", per_page=200, page=page)
-            pages += [o for o in new if o["id"] not in taken]
+            pages += [o for o in new if o["user"]["id"] not in avoid and (p := usable(o)) and p["id"] not in taken]
             chosen = choose(pages, wanted)
             if len(chosen) == wanted or len(new) < 200:
                 break
-        taken.update(o["id"] for o in chosen)
+        taken.update(usable(o)["id"] for o in chosen)
         found += [(kind, o) for o in chosen]
         print(f"  {kind}: {len(chosen)} of {wanted}", flush=True)
     return found
 
 
 def main():
-    rows, taken = [], set()
-    for group, kinds in {**GROUPS, "held back": HELD_BACK}.items():
+    found, taken = [], set()
+    for group, kinds in GROUPS.items():
         print(group, flush=True)
-        found = find(kinds, taken)
-        where = sightings([o for _, o in found])
-        parts = ["test"] * len(found) if group == "held back" else split(where)
-        for (kind, o), s, part in zip(found, where, parts):
-            photo = usable(o)
-            rows.append(dict(zip(COLUMNS, [
-                group, kind, o["taxon"]["name"], part, s + 1, photo["license_code"], " ".join(photo["attribution"].split()),
-                f"https://www.inaturalist.org/observations/{o['id']}", photo["url"].replace("/square.", "/medium."),
-            ])))
+        found += [(group, kind, o) for kind, o in find(kinds, taken)]
+    print("held back", flush=True)
+    # From other photographers. Someone's rhino and elephant may be from the same trip.
+    people = {o["user"]["id"] for _, _, o in found}
+    found += [("held back", kind, o) for kind, o in find(HELD_BACK, taken, people)]
+    where = sightings([o for _, _, o in found])
+    rows = []
+    for (group, kind, o), s, part in zip(found, where, split(where, [group for group, _, _ in found])):
+        photo = usable(o)
+        rows.append(dict(zip(COLUMNS, [
+            group, kind, o["taxon"]["name"], part, s + 1, o["observed_on"], photo["license_code"], credit(o, photo),
+            f"https://www.inaturalist.org/observations/{o['id']}", photo["url"].replace("/square.", "/medium."),
+        ])))
     with open(HERE / "photos.csv", "w", encoding="utf-8", newline="") as f:
         table = csv.DictWriter(f, COLUMNS, lineterminator="\n")
         table.writeheader()
