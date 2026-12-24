@@ -160,16 +160,18 @@ def table(rows, results):
 
 
 def main(photos, out):
-    out = Path(out).resolve()
+    photos, out = Path(photos).resolve(), Path(out).resolve()
     if out.is_relative_to(REPO):
         sys.exit("Choose a folder outside the repo. The cut-outs must never be committed.")
+    if out.is_relative_to(photos) or photos.is_relative_to(out):
+        sys.exit("Keep the photos and the cut-outs in separate folders, because this script deletes old cut-outs.")
     if out.exists() and any(out.iterdir()) and not (out / "found.csv").exists():
         sys.exit("That folder has other things in it. Choose an empty one, because this script deletes old cut-outs.")
     with open(HERE / "photos.csv", encoding="utf-8", newline="") as f:
         rows = list(csv.DictReader(f))
     with open(HERE / "wrong.csv", encoding="utf-8", newline="") as f:
         wrong = {line["photo"] for line in csv.DictReader(f)}
-    results = run(rows, Path(photos), out, load_finder(), wrong)
+    results = run(rows, photos, out, load_finder(), wrong)
     print(table(rows, results))
     print(", ".join(f"{result}: {n}" for result, n in Counter(results).most_common()))
     if any(result in NOT_LOOKED for result in results):

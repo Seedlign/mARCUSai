@@ -175,7 +175,7 @@ class Run(unittest.TestCase):
 
     def test_it_uses_our_list_of_wrong_ones(self):
         with mock.patch.object(cut, "run", return_value=[]) as run, mock.patch.object(cut, "load_finder"), mock.patch("builtins.print"), tempfile.TemporaryDirectory() as folder:
-            cut.main(folder, folder)
+            cut.main(Path(folder, "photos"), Path(folder, "cut"))
         rows, *_, wrong = run.call_args.args
         self.assertIn("train/big cat/721192760.jpg", wrong)
         self.assertLessEqual(wrong, {cut.place(row, "").as_posix() for row in rows}, "not in photos.csv")
@@ -185,8 +185,17 @@ class Run(unittest.TestCase):
             photo = Path(folder, "train", "bear", "1.jpg")
             photo.parent.mkdir(parents=True)
             photo.write_text("a training photo")
-            with self.assertRaises(SystemExit):
-                cut.main(folder, folder)
+            with self.assertRaises(SystemExit) as stop:
+                cut.main(Path(folder).with_name("photos"), folder)
+            run.assert_not_called()
+            self.assertIn("other things in it", str(stop.exception))
+
+    def test_never_in_with_the_photos(self):
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(cut, "run") as run, mock.patch.object(cut, "load_finder"):
+            Path(folder, "found.csv").write_text("so it looks like a folder of cut-outs")
+            for photos, out in ((folder, folder), (folder, Path(folder, "cut")), (Path(folder, "photos"), folder)):
+                with self.subTest(photos=photos, out=out), self.assertRaises(SystemExit):
+                    cut.main(photos, out)
             run.assert_not_called()
 
     def test_never_in_the_repo(self):
