@@ -397,8 +397,8 @@ function frameCamera(dt: number) {
     camera.lookAt(controls.target)
     if (glide === 1) controls.enabled = view !== 'rear'
   } else if (view !== 'rear') controls.update()
-  // Keep the same width visible on narrow screens.
-  const need = view === 'rear' ? 1 : 1.35
+  // Keep the same width visible on narrow screens. For the rear view that is what the clip's camera covers.
+  const need = 1.35
   camera.fov = camera.aspect < need ? THREE.MathUtils.radToDeg(2 * Math.atan((Math.tan(THREE.MathUtils.degToRad(baseFov) / 2) * need) / camera.aspect)) : baseFov
   // On a phone the wrist screen covers the bottom, so everything sits a little higher. Not under a real video, which covers the top.
   const { clientWidth: w, clientHeight: h } = canvas
