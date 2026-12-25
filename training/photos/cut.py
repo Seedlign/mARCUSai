@@ -20,6 +20,7 @@ from download import HERE, REPO, place
 
 FINDER = REPO / "site" / "src" / "vision" / "model" / "finder.onnx"
 # These are the site's own numbers, from site/src/vision/boxes.ts and names.ts.
+# One difference: the site leaves out a person under SURE. Here a weak one counts, so that no cut-out shows a person.
 SIDE = 640
 CUT_OFF = 0.2
 SURE = 0.5

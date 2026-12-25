@@ -22,7 +22,6 @@ test('names the closest of each kind and counts the rest, animals first', () => 
 test('a weak guess is never stated as a fact', () => {
   assert.equal(label(seen('animal', 0.35)), 'Maybe animal 35%')
   assert.equal(summary([seen('animal', 0.35)]), 'Not sure. Maybe an animal')
-  assert.equal(summary([seen('person', 0.3), seen('animal', 0.25)]), 'Not sure. Maybe a person')
   assert.equal(summary([seen('person', 0.9), seen('animal', 0.35)]), 'Person close behind')
 })
 

@@ -21,8 +21,8 @@ export interface Box { x: number; y: number; w: number; h: number }
 
 /** The finder only takes a square of this many pixels. */
 export const SIDE = 640
-/** Cut-off that comes with the model. Weak guesses above it can still be wrong. */
-const CUT_OFF = 0.2
+/** 0.2 comes with the model. A weak animal can still matter, when something rustles. A weak person changes no alert and is often just a thing, so it is left out. */
+const CUT_OFF = { animal: 0.2, person: 0.5 }
 const VALUES_PER_ROW = 6
 const KINDS = ['animal', 'person'] as const // The third class, vehicle, is not used.
 
@@ -38,7 +38,7 @@ export function toSightings(rows: Float32Array, frame: Box): Sighting[] {
   for (let i = 0; i < rows.length; i += VALUES_PER_ROW) {
     const [x1, y1, x2, y2, sure, label] = rows.subarray(i, i + VALUES_PER_ROW)
     const kind = KINDS[label]
-    if (!kind || sure < CUT_OFF) continue
+    if (!kind || sure < CUT_OFF[kind]) continue
     const left = Math.max(x1, frame.x), right = Math.min(x2, frame.x + frame.w)
     const top = Math.max(y1, frame.y), bottom = Math.min(y2, frame.y + frame.h)
     const w = right - left, h = bottom - top
