@@ -320,7 +320,7 @@ function step(dt: number) {
       actors.monkey.rotation.y = -1.2 + k * 1.1
       monkey.prowl(t, Math.max(1 - k, speed / 1.6))
     } else if (e.actor === 'hidden') {
-      if (t <= dt) actors.hidden.position.set(2.45, 0, 2.2)
+      if (t <= dt) actors.hidden.position.set(1.9, 0, 2.2)
       actors.hidden.position.z += passed * 0.42
     } else if (e.actor === 'bushes') {
       const bushes = actors.bushes
