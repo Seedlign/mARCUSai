@@ -11,6 +11,8 @@ import { Cast } from './cast'
 
 const $ = <T extends Element = HTMLElement>(s: string) => document.querySelector<T>(s)!
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
+/** The same limit as in the style sheet, which then puts the wrist screen at the bottom. */
+const phone = matchMedia('(max-width: 620px)')
 
 const canvas = $<HTMLCanvasElement>('#scene'), tag = $('#tag')
 const motors = [$('#motor-l'), $('#motor-r')]
@@ -390,7 +392,9 @@ function frameCamera(dt: number) {
   // Keep the same width visible on narrow screens.
   const need = view === 'rear' ? 1 : 1.35
   camera.fov = camera.aspect < need ? THREE.MathUtils.radToDeg(2 * Math.atan((Math.tan(THREE.MathUtils.degToRad(baseFov) / 2) * need) / camera.aspect)) : baseFov
-  camera.updateProjectionMatrix()
+  // On a phone the wrist screen covers the bottom, so everything sits a little higher. Not under a real video, which covers the top.
+  const { clientWidth: w, clientHeight: h } = canvas
+  camera.setViewOffset(w, h, 0, phone.matches && !video.hasAttribute('data-on') ? h * 0.08 : 0, w, h)
   hiker.group.visible = !(view === 'rear' && glide > 0.75)
   canvas.style.filter = view === 'rear' && glide === 1 && clip.leaf.visible ? 'brightness(.12)' : ''
 

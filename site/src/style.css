@@ -137,7 +137,7 @@ button:disabled { opacity: .5; cursor: default; }
   .face svg { grid-column: 2; grid-row: 1 / 4; margin: 0; align-self: center; }
   .face strong { font-size: 22px; }
   .motor { height: 84px; }
-  .mirror { left: 12px; bottom: auto; top: 114px; }
+  .mirror { left: 12px; bottom: auto; top: 134px; }
   .deck { padding: 18px 14px 24px; }
   .live { inset: 12px 12px auto; width: auto; }
   /* Room for the video above the hiker. */
