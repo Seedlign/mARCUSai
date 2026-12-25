@@ -1,7 +1,7 @@
 import type { Alert } from './alert'
 
 export type Level = Alert['level'] | 'none'
-export type Actor = 'caller' | 'boar' | 'friends' | 'passer' | 'bird' | 'monkey' | 'hidden'
+export type Actor = 'caller' | 'boar' | 'friends' | 'passer' | 'bird' | 'monkey' | 'hidden' | 'bushes'
 
 /** Every outcome here is scripted. Real results must come from the trained models. */
 export interface TrailEvent {
@@ -12,7 +12,7 @@ export interface TrailEvent {
   /** Where the sound comes from, relative to the hiker (x: left -, right +; z: behind +). */
   sound?: [number, number, number]
   /** Label the camera model would put on what it sees. */
-  seen?: 'Person' | 'Wild pig' | 'Monkey' | 'Bird' | 'Animal'
+  seen?: 'Person' | 'Wild pig' | 'Monkey' | 'Bird' | 'Animal' | 'Maybe animal'
   /** -1 left, 1 right, 0 both sides. */
   side: -1 | 0 | 1
   level: Level
@@ -83,6 +83,14 @@ export const EVENTS: TrailEvent[] = [
     decide: 'Surely an animal, but not sure which one. So it just says "animal".',
     act: 'Strong alert on the right.',
     message: 'Animal behind', detail: 'Right, close',
+  },
+  {
+    id: 'rustle', label: 'Rustling bushes', group: 'Should warn', actor: 'bushes', seen: 'Maybe animal',
+    sound: [-1.7, 0.4, 3.7], side: -1, level: 'gentle', loud: false,
+    sense: 'Leaves rustle on the left. Only bushes in the rear camera.',
+    decide: 'It could be the wind, so the camera looks harder. Maybe an animal.',
+    act: 'Gentle alert on the left. Rustling alone gives none.',
+    message: 'Something nearby', detail: 'Left',
   },
   {
     id: 'passer', label: 'Someone new walks past', group: 'Should warn', actor: 'passer', seen: 'Person',

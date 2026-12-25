@@ -47,7 +47,7 @@ hiker.body.add(clip.group)
 
 const actors: Record<Actor, THREE.Group> = {
   caller: new THREE.Group(), boar: new THREE.Group(), friends: new THREE.Group(), passer: new THREE.Group(), bird: new THREE.Group(),
-  monkey: new THREE.Group(), hidden: new THREE.Group(),
+  monkey: new THREE.Group(), hidden: new THREE.Group(), bushes: new THREE.Group(),
 }
 const caller = new Person({ shirt: 0xc8452f, trousers: 0x5b5344, skin: 0xc08a62 })
 actors.caller.add(caller.group)
@@ -72,6 +72,17 @@ for (const [x, z, s] of [[-0.75, -0.65, 1], [0.05, -0.95, 1.1], [-0.95, 0.35, 0.
   f.userData.cover = true
   actors.hidden.add(f)
 }
+// Ferns along the trail, and an unseen ball that stands for whatever rustles in them. The box goes around the ball.
+const ferns = Array.from({ length: 9 }, (_, i) => {
+  const f = new THREE.Mesh(fernGeo, fernMat)
+  f.rotation.y = i * 2; f.scale.setScalar(0.65 + (i % 3) * 0.12); f.castShadow = true
+  f.userData.cover = true
+  actors.bushes.add(f)
+  return f
+})
+const rustler = new THREE.Mesh(new THREE.SphereGeometry(0.5, 8, 6).scale(1, 0.7, 1).translate(0, 0.35, 0))
+rustler.visible = false
+actors.bushes.add(rustler)
 const friends = [
   new Person({ shirt: 0xd9a441, trousers: 0x3c3f4a, skin: 0x7d5236 }),
   new Person({ shirt: 0x5d8f8a, trousers: 0x5a4a3a, skin: 0xd0a07a, hat: 0xe8e2d2 }),
@@ -309,6 +320,20 @@ function step(dt: number) {
     } else if (e.actor === 'hidden') {
       if (t <= dt) actors.hidden.position.set(2.45, 0, 2.2)
       actors.hidden.position.z += speed * dt * 0.42
+    } else if (e.actor === 'bushes') {
+      const bushes = actors.bushes
+      if (t <= dt) {
+        bushes.position.set(-1.5, 0, 2.6)
+        ferns.forEach((f, i) => f.position.set((i % 2) * -0.3, 0, i * 0.8 - 4.6))
+      }
+      // The ferns stay on their spot as the hiker walks on. What rustles in them keeps up a little.
+      const passed = speed * dt
+      bushes.position.z += passed * 0.42
+      ferns.forEach((f, i) => {
+        f.position.z += passed * 0.58
+        const shake = calm ? 0 : Math.exp(-3 * f.position.z ** 2) * Math.max(0, Math.sin(t * 6))
+        f.rotation.z = Math.sin(t * 40 + i) * 0.3 * shake
+      })
     } else if (e.actor === 'bird') {
       const k = ease(t / 3.4)
       if (t <= dt) actors.bird.position.set(-3.4, DECK, 1.6)
@@ -342,10 +367,10 @@ function step(dt: number) {
     const p = calm ? (i + 1) / 5 : k % 1
     r.position.set(...e!.sound!)
     r.quaternion.copy(camera.quaternion)
-    r.scale.setScalar(0.15 + p * (e!.flash ? 11 : e!.id === 'faint' ? 2.2 : 3.6))
+    r.scale.setScalar(0.15 + p * (e!.flash ? 11 : e!.loud ? 3.6 : 2.2))
     const m = r.material as THREE.MeshBasicMaterial
     m.color.set(0xffffff)
-    m.opacity = (1 - p) * (e!.id === 'faint' ? 0.45 : 0.9)
+    m.opacity = (1 - p) * (e!.loud ? 0.9 : 0.45)
   })
 
   // Buzz pads on the backpack straps.
@@ -409,6 +434,7 @@ function frameCamera(dt: number) {
   $('#mirror').hidden = view !== 'rear'
   camera.updateMatrixWorld()
   tag.hidden = !found
+  tag.toggleAttribute('data-weak', current?.seen === 'Maybe animal')
   if (found) outline(tag, actors[current!.actor!], current!.seen!)
   // The nearest one keeps its name where two names would cover each other.
   const taken: Area[] = []

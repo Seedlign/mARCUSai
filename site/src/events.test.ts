@@ -16,6 +16,7 @@ const REPORTS: Record<string, [seen: Seen[] | null, heard: Heard[] | null]> = {
   far: [animal('wild pig', -1, false), []],
   monkey: [animal('monkey'), []],
   hidden: [animal(undefined, 1), []],
+  rustle: [[{ kind: 'animal', sure: 0.3, side: -1, near: true }], sound('rustle', 0.9)],
   passer: [person('new', 1), []],
   laugh: [person('familiar'), sound('other', 0.9)],
   thunder: [[], sound('other', 0.9)],
