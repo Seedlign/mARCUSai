@@ -38,8 +38,7 @@ function sees(list: Sighting[]): string {
   // Animals before people, then the closest first.
   const sure = list.filter((s) => !isWeak(s)).sort((a, b) => a.kind.localeCompare(b.kind) || sizeOf(b.box) - sizeOf(a.box))
   if (sure.length) return [...new Set(sure.map(called))].map((name) => where(sure.filter((s) => called(s) === name))).join('. ')
-  const best = list.reduce((a, b) => (b.sure > a.sure ? b : a))
-  return `Not sure. Maybe ${best.kind === 'animal' ? 'an animal' : 'a person'}`
+  return 'Not sure. Maybe an animal' // Only animals can be weak.
 }
 
 export function speed(msPerLook: number): string {

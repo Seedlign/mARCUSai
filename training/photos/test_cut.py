@@ -20,7 +20,7 @@ def person(x, y, w, h, sure=0.9):
 
 
 class ToBoxes(unittest.TestCase):
-    """The same as toSightings in site/src/vision/boxes.ts."""
+    """The same as toSightings in site/src/vision/boxes.ts, except that it keeps a weak person."""
     WIDE = (0, 80, 640, 480)  # Where a 4:3 photo sits in the finder's square.
 
     def test_a_box_becomes_a_part_of_the_photo(self):
@@ -38,6 +38,10 @@ class ToBoxes(unittest.TestCase):
         }.items():
             with self.subTest(why):
                 self.assertEqual(cut.to_boxes([row], self.WIDE), [])
+
+    def test_it_keeps_a_weak_person(self):
+        (kind, sure, *_), = cut.to_boxes([[64, 128, 320, 320, 0.21, PERSON]], self.WIDE)
+        self.assertEqual((kind, sure), ("person", 0.21))
 
     def test_a_box_stops_at_the_edge_of_the_photo(self):
         (_, _, x, y, w, h), = cut.to_boxes([[0, 60, 640, 560, 0.9, ANIMAL]], self.WIDE)

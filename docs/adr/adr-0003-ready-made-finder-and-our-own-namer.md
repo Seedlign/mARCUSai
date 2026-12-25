@@ -61,6 +61,7 @@ A credited ready-made model finds people and animals. A small image model that w
 - **Speed on one laptop (Intel graphics, Chrome):** about 7 looks a second alone, and about 5 on the site beside the 3D scene. Without WebGPU it needs about 2.6 seconds for one look. Android phone: not measured yet.
 - **Seen while trying it:** on an empty forest path it called rocks "animal" with scores of 0.23 to 0.35, so the site shows anything under 0.5 as "maybe". The rules (#3) should treat weak scores with care too.
 - **22 Dec 2026, how the namer plugs in (#12):** two files, described in `docs/namer.md`. The site averages the last 5 looks at the same animal before it gives a name, because one odd look could give a wrong one. If the namer is missing or broken, every animal is "animal".
+- **25 Dec 2026, no more "maybe person" (#7):** the finder also gave things a weak person score, so the site showed "Maybe person" on them. It now leaves out a person under 0.5. No alert changes, because the rules never used those guesses. A real person it is unsure about gets no box either. Weak animals stay "maybe", because they count when something rustles.
 
 ## References
 

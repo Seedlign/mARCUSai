@@ -27,9 +27,15 @@ test('guesses under the cut-off are dropped', () => {
   assert.equal(toSightings(rows([0, 0, 64, 64, 0.19, 0]), fit(640, 640)).length, 0)
 })
 
+test('a weak guess is kept for an animal, but not for a person', () => {
+  // A weak animal counts when something rustles. A weak person changes no alert and is often just a thing.
+  const found = toSightings(rows([0, 0, 64, 64, 0.49, 1], [0, 0, 64, 64, 0.5, 1], [0, 0, 64, 64, 0.2001, 0]), fit(640, 640))
+  assert.deepEqual(found.map((s) => s.kind), ['person', 'animal'])
+})
+
 test('a "person" that is really the grey bar is dropped', () => {
   // Seen on a real tall clip of an empty path.
-  assert.equal(toSightings(rows([0, 0, 140, 640, 0.45, 1], [501, 0, 639, 639, 0.29, 1]), fit(1080, 1920)).length, 0)
+  assert.equal(toSightings(rows([0, 0, 140, 640, 0.9, 1], [501, 0, 639, 639, 0.6, 1]), fit(1080, 1920)).length, 0)
 })
 
 test('a box that spills into the bar is cut at the edge of the video', () => {
