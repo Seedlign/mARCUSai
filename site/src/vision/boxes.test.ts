@@ -34,7 +34,7 @@ test('a weak guess is kept for an animal, but not for a person', () => {
 })
 
 test('a "person" that is really the grey bar is dropped', () => {
-  // Seen on a real tall clip of an empty path.
+  // Boxes from a real tall clip of an empty path. Their scores were lower. They are raised here, so that only the grey bar rule can drop them.
   assert.equal(toSightings(rows([0, 0, 140, 640, 0.9, 1], [501, 0, 639, 639, 0.6, 1]), fit(1080, 1920)).length, 0)
 })
 
