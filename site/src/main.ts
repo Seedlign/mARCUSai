@@ -164,7 +164,7 @@ function tell(e: TrailEvent, beat: Beat) {
   if (beat === 0) {
     loud.textContent = e.loud ? 'Buzzes' : 'Stays silent'
     // A simple alarm is right only when it warns for real events and is silent otherwise.
-    loud.dataset.ok = e.blocked ? 'neutral' : String(e.loud === (e.group === 'Should warn'))
+    loud.dataset.ok = e.fails ? 'neutral' : String(e.loud === (e.group === 'Should warn'))
     motion.textContent = 'Buzzes all the time'
     motion.dataset.ok = 'neutral'
   }

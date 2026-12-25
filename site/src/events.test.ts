@@ -8,7 +8,7 @@ const person = (met: Seen['met'], side: Seen['side'] = 0): Seen[] => [{ kind: 'p
 const sound = (kind: Heard['kind'], sure: number, side: Heard['side'] = 0): Heard[] => [{ kind, sure, side }]
 
 /** What the AI would report in each story. */
-const REPORTS: Record<string, [seen: Seen[] | null, heard: Heard[]]> = {
+const REPORTS: Record<string, [seen: Seen[] | null, heard: Heard[] | null]> = {
   scream: [person('familiar', -1), sound('distress', 0.9, -1)],
   whistle: [[], sound('distress', 0.9, 1)],
   faint: [[], sound('distress', 0.35, -1)],
@@ -20,7 +20,10 @@ const REPORTS: Record<string, [seen: Seen[] | null, heard: Heard[]]> = {
   thunder: [[], sound('other', 0.9)],
   bird: [animal('bird'), []],
   blocked: [null, []],
+  muffled: [[], null],
 }
+
+test('every report has its story', () => assert.deepEqual(EVENTS.map((e) => e.id), Object.keys(REPORTS)))
 
 for (const e of EVENTS) test(`the story "${e.label}" shows what the rules would do`, () => {
   const [seen, heard] = REPORTS[e.id], rules = new Rules()

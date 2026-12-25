@@ -361,10 +361,11 @@ function step(dt: number) {
   })
 
   // What the rear camera covers, and what it found.
-  const blocked = !!e?.blocked && clock < T.end
-  clip.leaf.visible = blocked
-  cone.visible = view !== 'rear' && !blocked
-  clip.light.color.set(blocked ? 0xf0a81e : 0x18a77a)
+  const fails = clock < T.end ? e?.fails : undefined
+  clip.leaf.visible = fails === 'camera'
+  clip.mud.visible = fails === 'microphone'
+  cone.visible = view !== 'rear' && fails !== 'camera'
+  clip.light.color.set(fails ? 0xf0a81e : 0x18a77a)
   found = !!e?.seen && !!e.actor && actors[e.actor].visible && clock > T.decide && actors[e.actor].position.z > 1.3
   const live = cast.parts.some((p) => p.on)
   const level = live ? shown?.level : found && e!.level !== 'none' ? e!.level : undefined

@@ -23,7 +23,8 @@ export interface TrailEvent {
   detail: string
   loud: boolean
   flash?: boolean
-  blocked?: boolean
+  /** The part of the clip that stops working. */
+  fails?: 'camera' | 'microphone'
 }
 
 export const EVENTS: TrailEvent[] = [
@@ -109,16 +110,24 @@ export const EVENTS: TrailEvent[] = [
   },
   {
     id: 'blocked', label: 'Leaf covers camera', group: 'Something fails',
-    side: 0, level: 'gentle', loud: false, blocked: true,
+    side: 0, level: 'gentle', loud: false, fails: 'camera',
     sense: 'The rear camera picture goes dark.',
     decide: 'Camera blocked. The microphones still work.',
     act: 'Gentle alert. The light stays amber until the camera is clear.',
     message: 'Camera not working', detail: 'Still listening',
   },
+  {
+    id: 'muffled', label: 'Mud covers microphones', group: 'Something fails',
+    side: 0, level: 'gentle', loud: false, fails: 'microphone',
+    sense: 'Both microphones go silent.',
+    decide: 'Microphones blocked. The camera still works.',
+    act: 'Gentle alert. The light stays amber until they are clear.',
+    message: 'Microphone not working', detail: 'Still looking',
+  },
 ]
 
 /** What the hiker gets from a story, or nothing. */
 export function alertOf(e: TrailEvent): Alert | null {
-  const { level, side, message, detail, blocked } = e
-  return level === 'none' ? null : { level, side, message, detail, ...(blocked && { broken: true, unplaced: true }) }
+  const { level, side, message, detail, fails } = e
+  return level === 'none' ? null : { level, side, message, detail, ...(fails && { broken: true, unplaced: true }) }
 }
