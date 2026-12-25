@@ -7,8 +7,8 @@ export interface Alert {
   detail: string
   /** Nobody knows where it is, so no arrow should point there. */
   unplaced?: boolean
-  /** The camera can't see. */
-  blocked?: boolean
+  /** A part of the clip doesn't work. */
+  broken?: boolean
 }
 
 /** How long one alert buzzes and stays on the wrist as it was given. */

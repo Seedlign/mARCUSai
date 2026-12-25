@@ -113,7 +113,7 @@ function showWrist(idle: Idle, shown: Alert | null) {
   const words = shown ? [shown.message, shown.detail] : idle.words
   message.textContent = words[0]
   detail.textContent = words[1]
-  status.textContent = !shown ? idle.status : shown.blocked ? 'Check the clip' : shown.level === 'strong' ? 'Strong alert' : 'Gentle alert'
+  status.textContent = !shown ? idle.status : shown.broken ? 'Check the clip' : shown.level === 'strong' ? 'Strong alert' : 'Gentle alert'
   wrist.dataset.light = shown ? 'on' : idle.light
   arrow.toggleAttribute('data-show', !!shown && !shown.unplaced)
   // Point behind the wearer, leaning to the side the event came from.

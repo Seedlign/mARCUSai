@@ -52,6 +52,7 @@ const alert = rules.decide(seen, heard, now)  // after every look
 - An alert comes back once. `rules.still(now)` gives what the hiker was told and is still there: the strongest, then the newest. So a screen never goes blank too early.
 - `checking` on an animal means our namer hasn't looked often enough.
 - `unplaced` on an alert means it has no side: a call heard with one microphone, or a camera that stopped. The screen then shows no direction.
+- `broken` on an alert means the camera or the microphone doesn't work. It has no side either, and the screen says "Check the clip".
 - `met: 'new'` is given once for each person.
 
 ## The simple alarms

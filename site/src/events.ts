@@ -120,5 +120,5 @@ export const EVENTS: TrailEvent[] = [
 /** What the hiker gets from a story, or nothing. */
 export function alertOf(e: TrailEvent): Alert | null {
   const { level, side, message, detail, blocked } = e
-  return level === 'none' ? null : { level, side, message, detail, ...(blocked && { blocked, unplaced: true }) }
+  return level === 'none' ? null : { level, side, message, detail, ...(blocked && { broken: true, unplaced: true }) }
 }

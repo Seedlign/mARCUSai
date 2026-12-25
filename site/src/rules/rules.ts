@@ -139,10 +139,10 @@ export class Rules {
   }
 
   private check(noCamera: boolean, noMicrophone: boolean, now: number) {
-    const say = (what: string, detail: string, blocked?: true) =>
-      this.note(what, 'broken', { level: 'gentle', side: 0, message: `${what} not working`, detail, unplaced: true, ...(blocked && { blocked }) }, now)
-    if (noCamera && noMicrophone) say('Camera and microphone', 'No alerts until one works again', true)
-    else if (noCamera) say('Camera', 'Still listening', true)
+    const say = (what: string, detail: string) =>
+      this.note(what, 'broken', { level: 'gentle', side: 0, message: `${what} not working`, detail, unplaced: true, broken: true }, now)
+    if (noCamera && noMicrophone) say('Camera and microphone', 'No alerts until one works again')
+    else if (noCamera) say('Camera', 'Still listening')
     else if (noMicrophone) say('Microphone', 'Still looking')
   }
 
