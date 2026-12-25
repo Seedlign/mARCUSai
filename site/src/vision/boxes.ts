@@ -19,6 +19,13 @@ export interface Sighting {
 export const isWeak = (s: Sighting) => s.sure < 0.5
 export interface Box { x: number; y: number; w: number; h: number }
 
+/** 1 for the same box, 0 for boxes that don't touch. */
+export function overlap(a: Box, b: Box) {
+  const w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x), h = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y)
+  if (w <= 0 || h <= 0) return 0
+  return (w * h) / (a.w * a.h + b.w * b.h - w * h)
+}
+
 /** The finder only takes a square of this many pixels. */
 export const SIDE = 640
 /** 0.2 comes with the model. A weak animal can still matter, when something rustles. A weak person changes no alert and is often just a thing, so it is left out. */

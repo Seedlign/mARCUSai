@@ -1,4 +1,4 @@
-import type { Box } from './boxes.ts'
+import { overlap, type Box } from './boxes.ts'
 
 /** The animals the site can name. Anything else is just "animal". */
 export const GROUPS = ['bear', 'big cat', 'wild pig', 'monkey', 'wolf or dog', 'deer', 'cattle', 'elephant', 'large lizard', 'bird'] as const
@@ -55,12 +55,6 @@ export function cutOut(box: Box, width: number, height: number) {
   const start = (middle: number, whole: number) =>
     Math.round(side > whole ? (whole - side) / 2 : Math.min(whole - side, Math.max(0, middle - side / 2)))
   return { x: start(box.x * width + w / 2, width), y: start(box.y * height + h / 2, height), side }
-}
-
-function overlap(a: Box, b: Box) {
-  const w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x), h = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y)
-  if (w <= 0 || h <= 0) return 0
-  return (w * h) / (a.w * a.h + b.w * b.h - w * h)
 }
 
 /** An animal it follows from look to look. */
