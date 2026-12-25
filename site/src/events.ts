@@ -61,6 +61,14 @@ export const EVENTS: TrailEvent[] = [
     message: 'Wild pig behind', detail: 'Close',
   },
   {
+    id: 'far', label: 'Wild pig, far away', group: 'Should warn', actor: 'boar', seen: 'Wild pig',
+    side: -1, level: 'gentle', loud: false,
+    sense: 'No unusual sound. A small shape moves far behind, on the left.',
+    decide: 'Wild pig, confident, but far.',
+    act: 'Gentle alert on the left. It gets strong if the pig comes close.',
+    message: 'Wild pig behind', detail: 'Left, far',
+  },
+  {
     id: 'monkey', label: 'Monkey behind', group: 'Should warn', actor: 'monkey', seen: 'Monkey',
     side: 0, level: 'strong', loud: false,
     sense: 'No unusual sound. A shape follows in the rear camera.',

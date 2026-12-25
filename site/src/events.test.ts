@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { EVENTS, alertOf } from './events.ts'
 import { Rules, type Heard, type Seen } from './rules/rules.ts'
 
-const animal = (name?: string, side: Seen['side'] = 0): Seen[] => [{ kind: 'animal', sure: 0.9, side, near: true, name }]
+const animal = (name?: string, side: Seen['side'] = 0, near = true): Seen[] => [{ kind: 'animal', sure: 0.9, side, near, name }]
 const person = (met: Seen['met'], side: Seen['side'] = 0): Seen[] => [{ kind: 'person', sure: 0.9, side, near: true, met }]
 const sound = (kind: Heard['kind'], sure: number, side: Heard['side'] = 0): Heard[] => [{ kind, sure, side }]
 
@@ -13,6 +13,7 @@ const REPORTS: Record<string, [seen: Seen[] | null, heard: Heard[] | null]> = {
   whistle: [[], sound('distress', 0.9, 1)],
   faint: [[], sound('distress', 0.35, -1)],
   boar: [animal('wild pig'), []],
+  far: [animal('wild pig', -1, false), []],
   monkey: [animal('monkey'), []],
   hidden: [animal(undefined, 1), []],
   passer: [person('new', 1), []],

@@ -289,13 +289,21 @@ function step(dt: number) {
       caller.walk(0, 0)
       caller.wave(now)
     } else if (e.actor === 'boar') {
-      const k = ease(t / 3.2)
-      actors.boar.position.set(4.6 - k * 3.7, 0.12 * k, 5.6 - k * 1.5)
-      actors.boar.rotation.y = 1.15 - k * 0.95
+      const k = ease(t / 3.2), near = e.level === 'strong'
+      if (near) {
+        actors.boar.position.set(4.6 - k * 4.2, 0.12 * k, 5.6 - k * 2.3)
+        actors.boar.rotation.y = 1.15 - k * 0.95
+      } else {
+        // Stops next to the trail, as far back as the picture goes.
+        actors.boar.position.set(-4.6 + k * 3.15, 0, 4.8 - k * 0.2)
+        actors.boar.rotation.y = -1.5 + k * 0.95
+      }
+      // The far one is drawn a little smaller, as if it were further away than that.
+      actors.boar.scale.setScalar(near ? 1 : 0.85)
       boar.trot(t * 13, 1 - k)
     } else if (e.actor === 'monkey') {
       const k = ease(t / 3.4)
-      actors.monkey.position.set(-3.6 + k * 3, DECK * k, 5.4 - k * 1.5)
+      actors.monkey.position.set(-3.6 + k * 3.15, DECK * k, 5.4 - k * 2.1)
       actors.monkey.rotation.y = -1.2 + k * 1.1
       monkey.prowl(t, Math.max(1 - k, speed / 1.6))
     } else if (e.actor === 'hidden') {
