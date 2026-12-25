@@ -201,7 +201,7 @@ async function watch(eyes: Finder, { video, trouble }: Source, sounds: Sounds & 
     if (over()) return
     if (video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) continue
     const began = performance.now()
-    const { sightings, frame } = await eyes.look(video)
+    const { sightings, frame } = await eyes.look(video, false)
     if (over()) return frame.close()
     recent.push(performance.now() - began)
     if (recent.length > 10) recent.shift()

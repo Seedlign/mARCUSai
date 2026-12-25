@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Box, Sighting } from './boxes.ts'
-import { SecondLook } from './secondlook.ts'
+import { SecondLook, hasTime } from './secondlook.ts'
 
 const close: Box = { x: 0.2, y: 0.1, w: 0.4, h: 0.8 }, far: Box = { x: 0.8, y: 0.4, w: 0.1, h: 0.2 }
 const person = (box = close, sure = 0.8): Sighting => ({ kind: 'person', sure, box })
@@ -89,6 +89,13 @@ test('without time to look again, everyone stays what they were', async () => {
   assert.deepEqual(await look.check([person()], finder([animal()]).again), [animal()])
   assert.deepEqual(await look.check([person(later)]), [waiting(later)])
   assert.deepEqual(await look.check([person(later)], finder([], [person(later)]).again), [person(later)])
+})
+
+test('there is time for a second look after a quick first one, or when the clip waits', () => {
+  assert.ok(hasTime(999, false))
+  assert.ok(!hasTime(1000, false))
+  // The trial runner. A slow moment must not change what it decides.
+  assert.ok(hasTime(60_000, true))
 })
 
 test('on a device that gets slow, an old answer counts for three more looks', async () => {

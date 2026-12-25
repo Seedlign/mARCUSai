@@ -11,7 +11,8 @@ export interface Look {
 export interface Finder {
   /** Which part of the device runs the model. The main chip is much slower. */
   chip: Chip
-  look(video: HTMLVideoElement): Promise<Look>
+  /** `waits` means that the video stands still until the answer comes. Then a slow device gives the same answer. */
+  look(video: HTMLVideoElement, waits: boolean): Promise<Look>
   /** True once it can't look any more. Then only a new one helps. */
   readonly broken: boolean
   close(): void
@@ -30,14 +31,14 @@ export function openFinder(onProgress: (part: number) => void): Promise<Finder> 
     }
   })
   let watching: HTMLVideoElement | undefined
-  async function lookNow(video: HTMLVideoElement): Promise<Look> {
+  async function lookNow(video: HTMLVideoElement, waits: boolean): Promise<Look> {
     // Nobody would answer.
     if (broken) throw new Error('The finder stopped working')
     const { w, h } = fit(video.videoWidth, video.videoHeight)
     const frame = await createImageBitmap(video, { resizeWidth: w, resizeHeight: h, resizeQuality: 'medium' })
     const seen = answer('seen')
     // Every video has its own element.
-    worker.postMessage({ frame, fresh: video !== watching } satisfies Ask, [frame])
+    worker.postMessage({ frame, fresh: video !== watching, waits } satisfies Ask, [frame])
     watching = video
     return seen
   }
@@ -46,8 +47,8 @@ export function openFinder(onProgress: (part: number) => void): Promise<Finder> 
   return answer('ready').then(({ chip }) => ({
     chip,
     get broken() { return broken },
-    look(video) {
-      const next = last.then(() => lookNow(video))
+    look(video, waits) {
+      const next = last.then(() => lookNow(video, waits))
       last = next.catch(() => {})
       return next
     },

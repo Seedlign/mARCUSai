@@ -9,6 +9,11 @@ const SAME_PLACE = 0.4
 const ONE_THING = 0.8
 /** An old answer counts for this many looks when there is no time for new ones. For longer, someone real could stay hidden. */
 const LASTS = 3
+/** One picture can need three looks, and an animal must be in two pictures at most 5 seconds apart. */
+const QUICK_MS = 1000
+
+/** Is there time to look again, when the first look took this long? A clip that `waits` always gives it, so a slow device decides the same. */
+export const hasTime = (ms: number, waits: boolean) => waits || ms < QUICK_MS
 
 /** Looks at one spot again, drawn so that it fills this part of the finder's square. */
 type Again = (spot: Box, part: number) => Promise<Sighting[]>

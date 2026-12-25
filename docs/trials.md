@@ -47,7 +47,7 @@ Two lines for each trial, one for each side: `our AI` and `simple alarms`. It re
 | `tested` | `our AI` or `simple alarms` |
 | `happened` | Every alert the hiker would get, with its second in the clip, or "Nothing". "Did not run" says why |
 | `seconds_to_first_alert` | From `starts` to the first alert after it. **Any** alert counts, right or wrong, so read `happened` too. Empty if there was none |
-| `ms_per_look` | How long this device usually needed for one look, on top of the wait |
+| `ms_per_look` | How long this device usually needed for one picture, with the extra looks, on top of the wait |
 | `chip` | `graphics`, or `main` for a device that can't use its graphics chip |
 | `started` | When this run started, so two tables are never mixed up |
 | `note` | Something to know, such as a clip without sound, or that it can't name animals yet |
@@ -63,6 +63,7 @@ It doesn't say who was right. The test plan decides that.
 - Both get the same pictures and the same sound, 5 times a second. That is about what the live site manages on a laptop.
 - Both go through the same rules.
 - Clip time is used, not the clock, so a slow computer gives the same decisions. Another device or browser can shrink the picture or calculate slightly differently, so run all trials on one.
+- When someone new is close, our AI looks at the same picture up to 3 times (`docs/people.md`). The clip waits for that, on a slow computer too. The live site can't wait. On our laptop it then manages about 2 pictures a second, so its alert can come later than the table says. On a device that needs more than a second for one look, it doesn't look again, so it can take an animal for a person where the table doesn't.
 - Both hear the same sound. Our AI listens every 0.4 seconds, the loudness alarm every 0.2 seconds.
 
 Until our own sound model is there (#13), YAMNet's ready-made names stand in, and the table says so.
