@@ -254,7 +254,7 @@ function reach(n: Beat) {
 /* ---------- simulation ---------- */
 const ease = (t: number) => 1 - Math.pow(1 - THREE.MathUtils.clamp(t, 0, 1), 3)
 let speed = 1.25, phase = 0, now = 0
-const v = new THREE.Vector3(), bounds = new THREE.Box3()
+const v = new THREE.Vector3(), toPicture = new THREE.Matrix4()
 let found = false
 /** Holds one moment, for pictures. */
 let still = false
@@ -417,15 +417,17 @@ function frameCamera(dt: number) {
 
 interface Area { l: number; t: number; r: number; b: number }
 
-/** Flat box around something in the scene, like the ones the camera model draws. */
+/** Flat box around something in the scene, like the ones the camera model draws. It follows every point, so it also fits a turned body. */
 function outline(el: HTMLElement, thing: THREE.Object3D, name: string): Area {
   const { clientWidth: w, clientHeight: h } = canvas
   let l = Infinity, r = -Infinity, t = Infinity, b = -Infinity
+  thing.updateMatrixWorld()
   thing.traverse((o) => {
     if (!(o instanceof THREE.Mesh || o instanceof THREE.Sprite) || o.userData.cover) return
-    bounds.setFromObject(o)
-    for (let i = 0; i < 8; i++) {
-      v.set(i & 1 ? bounds.max.x : bounds.min.x, i & 2 ? bounds.max.y : bounds.min.y, i & 4 ? bounds.max.z : bounds.min.z).project(camera)
+    const points = o.geometry.attributes.position
+    toPicture.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(o.matrixWorld)
+    for (let i = 0; i < points.count; i++) {
+      v.fromBufferAttribute(points, i).applyMatrix4(toPicture)
       const x = ((v.x + 1) / 2) * w, y = ((1 - v.y) / 2) * h
       l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, y); b = Math.max(b, y)
     }
