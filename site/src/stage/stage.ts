@@ -293,9 +293,11 @@ function step(dt: number) {
 
   if (e) {
     const t = clock
+    // How far the hiker walked on. With reduced motion nobody walks, so things start where the walk leaves them by the time of the alert.
+    const passed = !calm ? speed * dt : t <= dt ? 1.25 * T.act : 0
     if (e.actor === 'caller') {
       if (t <= dt) actors.caller.position.set(-1.25, 0, 1.5)
-      actors.caller.position.z += speed * dt * 0.3
+      actors.caller.position.z += passed * 0.3
       actors.caller.rotation.y = -0.6
       caller.walk(0, 0)
       caller.wave(now)
@@ -319,7 +321,7 @@ function step(dt: number) {
       monkey.prowl(t, Math.max(1 - k, speed / 1.6))
     } else if (e.actor === 'hidden') {
       if (t <= dt) actors.hidden.position.set(2.45, 0, 2.2)
-      actors.hidden.position.z += speed * dt * 0.42
+      actors.hidden.position.z += passed * 0.42
     } else if (e.actor === 'bushes') {
       const bushes = actors.bushes
       if (t <= dt) {
@@ -327,7 +329,6 @@ function step(dt: number) {
         ferns.forEach((f, i) => f.position.set((i % 2) * -0.3, 0, i * 0.8 - 4.6))
       }
       // The ferns stay on their spot as the hiker walks on. What rustles in them keeps up a little.
-      const passed = speed * dt
       bushes.position.z += passed * 0.42
       ferns.forEach((f, i) => {
         f.position.z += passed * 0.58
@@ -339,7 +340,7 @@ function step(dt: number) {
       if (t <= dt) actors.bird.position.set(-3.4, DECK, 1.6)
       // Wanders on, then drifts back as the hiker leaves it behind.
       actors.bird.position.x = -3.4 + k * 2.9
-      actors.bird.position.z += speed * dt * 0.55
+      actors.bird.position.z += passed * 0.55
       actors.bird.rotation.y = -1.2 + k * 0.5
       bird.strut(t, 1 - k)
     } else if (e.actor === 'friends') {
