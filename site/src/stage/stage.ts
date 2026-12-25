@@ -414,9 +414,7 @@ function frameCamera(dt: number) {
   const taken: Area[] = []
   cast.parts.forEach((p, i) => { tags[i].hidden = !p.on })
   for (const { p, i } of cast.parts.map((p, i) => ({ p, i })).filter(({ p }) => p.on).sort((a, b) => a.p.z - b.p.z)) {
-    const name = nameOf(p.kind, p.group), { l, t } = outline(tags[i], dress(i).group, name)
-    // About as large as the name in the style sheet.
-    const area = { l, t: t - 28, r: l + 20 + name.length * 8.5, b: t }
+    const area = outline(tags[i], dress(i).group, nameOf(p.kind, p.group))
     const covered = taken.some((o) => area.l < o.r && o.l < area.r && area.t < o.b && o.t < area.b)
     tags[i].toggleAttribute('data-nameless', covered)
     if (!covered) taken.push(area)
@@ -425,7 +423,7 @@ function frameCamera(dt: number) {
 
 interface Area { l: number; t: number; r: number; b: number }
 
-/** Flat box around something in the scene, like the ones the camera model draws. It follows every point, so it also fits a turned body. */
+/** Flat box around something in the scene, like the ones the camera model draws. It follows every point, so it also fits a turned body. Tells where the name is. */
 function outline(el: HTMLElement, thing: THREE.Object3D, name: string): Area {
   const { clientWidth: w, clientHeight: h } = canvas
   let l = Infinity, r = -Infinity, t = Infinity, b = -Infinity
@@ -440,9 +438,13 @@ function outline(el: HTMLElement, thing: THREE.Object3D, name: string): Area {
       l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, y); b = Math.max(b, y)
     }
   })
+  l -= 6; t -= 6; r += 6; b += 6
+  // About as wide as the name in the style sheet. It slides along the box to stay in the picture.
+  const wide = 20 + name.length * 8.5, start = Math.max(Math.min(0, r - wide), Math.min(l, w - wide))
   el.dataset.label = name
-  Object.assign(el.style, { transform: `translate(${l - 6}px, ${t - 6}px)`, width: `${r - l + 12}px`, height: `${b - t + 12}px` })
-  return { l: l - 6, t: t - 6, r: r + 6, b: b + 6 }
+  el.style.setProperty('--slide', `${start - l}px`)
+  Object.assign(el.style, { transform: `translate(${l}px, ${t}px)`, width: `${r - l}px`, height: `${b - t}px` })
+  return { l: start, t: t - 28, r: start + wide, b: t }
 }
 
 /** Jumps to a fixed moment and stays there, for pictures. */

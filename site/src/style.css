@@ -30,7 +30,7 @@ header p { margin-top: 6px; font-size: 15px; }
 .views button[aria-pressed='true'] { background: var(--paper); color: var(--ink); font-weight: 700; }
 
 .tag { position: absolute; top: 0; left: 0; border: 3px solid #fff; border-radius: 6px; pointer-events: none; }
-.tag::before { content: attr(data-label); position: absolute; left: -3px; bottom: 100%; padding: 2px 9px; border-radius: 5px 5px 0 0; background: #fff; color: var(--ink); font-weight: 700; font-size: 15px; }
+.tag::before { content: attr(data-label); position: absolute; left: -3px; bottom: 100%; padding: 2px 9px; border-radius: 5px 5px 0 0; background: #fff; color: var(--ink); font-weight: 700; font-size: 15px; white-space: nowrap; transform: translateX(var(--slide, 0)); }
 [data-nameless]::before { display: none; }
 [hidden] { display: none !important; }
 /* Only for screen readers. */
@@ -96,7 +96,7 @@ a { color: inherit; text-underline-offset: 3px; }
 .frame { position: relative; aspect-ratio: var(--shape); width: min(100cqw, 100cqh * var(--shape)); }
 .frame video, .frame canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: auto; }
 #live-boxes { position: absolute; inset: 0; }
-#live-boxes .tag::before { white-space: nowrap; padding: 0 6px; }
+#live-boxes .tag::before { padding: 0 6px; }
 /* A guess only gets its words when there is nothing better to read. */
 #live-boxes:has(.tag:not([data-weak])) .tag[data-weak]::before { display: none; }
 .tag[data-inside]::before { bottom: auto; top: 0; border-radius: 0 0 5px 0; }
