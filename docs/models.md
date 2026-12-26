@@ -1,0 +1,137 @@
+# How we made the AI models
+
+The whole story on one page: which models marcus uses, which one we trained, how good it is, and what is not done. The numbers are from 22 to 25 December 2026. The linked pages have the details.
+
+## The short version
+
+- marcus uses three AI models. **We trained one of them: the namer, which says which animal it is.** The other two are ready-made.
+- When the namer gives a name to a kind of animal it learned from, the name is right 97% of the time (370 of 381). For kinds of animals it never learned, it says just "animal" 84% of the time (162 of 194).
+- It is careful. It gives the right name to 72% of the ten groups' cut-outs. For almost all the others it says "animal".
+- Our own sound model is not made yet (#13). No model has been tested on real trail clips yet (#21).
+
+## Three models, and one part without AI
+
+```mermaid
+flowchart LR
+  V[Video] --> F["Finder: where is an animal or a person?<br>Ready-made"]
+  F -->|animal| N["Namer: which animal?<br>Trained by us"]
+  F -->|person| P["Clothing colours: new or familiar?<br>No AI"]
+  S[Sound] --> Y["YAMNet: which sound?<br>Ready-made, our own part comes later"]
+  N --> R["Written rules decide about the alert<br>No AI"]
+  P --> R
+  Y --> R
+```
+
+| Part | Model | Made by | Size |
+|---|---|---|---|
+| Finder | MegaDetector V6, `MDV6-mit-yolov9-c` | Microsoft | 29 MB |
+| Namer | Started from MobileNetV2, then trained on animal photos | Us, starting from a torchvision model | 9 MB |
+| Listener | YAMNet | Google | 16 MB |
+
+All of them run in the browser, so no video or sound leaves the device ([ADR-0001](adr/adr-0001-run-both-models-in-the-browser.md)).
+
+**Why two models for seeing?** One model that finds and names needs photos with a box drawn around each animal. The open photos we could get only say which animal it is. So a ready-made model finds the animal, and ours names it ([ADR-0003](adr/adr-0003-ready-made-finder-and-our-own-namer.md)).
+
+## 1. The finder: chosen, not trained
+
+We chose it for its licence (MIT) and because it runs in a browser. On our laptop it takes about 7 looks a second alone, and about 5 on the site.
+
+We can't retrain it, so we worked around its mistakes in our own code:
+
+| What went wrong | What we changed |
+|---|---|
+| It called rocks on an empty path "animal" | Anything under 50% sure is only "maybe", and an animal alert needs two looks |
+| It gave things a weak person score, so the site said "Maybe person" | A person under 50% sure is not shown |
+| It called some animals close to the camera a person, such as a teammate's cat | The site looks at that spot again at another size before it believes it |
+
+We tried the last change on 148 views where the finder had called an animal a person. Afterwards 6 still showed a person. Of 440 close views of real people, 7 lost their person box for a moment. This was practice with photos and one clip, not a trial. It also costs time: one picture then takes 2 or 3 looks.
+
+## 2. The namer: trained by us
+
+### The photos
+
+We listed 5,467 photos from iNaturalist, only with licences that allow reuse (CC0, CC BY and CC BY-SA). Then we split them into three parts before any training. One sighting is never in two parts, so the model can't be tested on an animal it has already seen.
+
+The site gives the namer a cut-out of the animal, not the whole photo. So we ran our finder on every photo and cut the animals out the way the site does:
+
+| Part | What it is for | Photos | Cut-outs |
+|---|---|---|---|
+| `train` | Learning | 3,626 | 2,860 |
+| `choose` | Picking settings | 775 | 609 |
+| `test` | The final test, once | 1,066 | 774 |
+
+Most missing cut-outs are photos where the finder saw no animal (1,118). We also left out 53 where its box was around something else, and 53 that may show a person. The `test` part has 194 cut-outs of animals we **held back**, such as kangaroos and tortoises. The namer never learned from those kinds. More in [photos.md](photos.md).
+
+### The training
+
+- **The start:** MobileNetV2, a small model that already learned from ImageNet, a big set of photos. We replaced its last layer with one for our groups: ten kinds of animal, and "other animal".
+- **What it learned:** the first layers only see edges and colours, so we left them as they were. The rest learned from our cut-outs.
+- **Closer to a trail:** each time it saw a photo, we changed it a little: another crop, mirrored, darker or lighter, sometimes blurred or grey.
+- **Small groups count as much as big ones:** a mistake in a small group weighed more.
+- **The time:** 14 rounds took about 50 minutes on a laptop without a graphics card for AI.
+
+After each round we counted how often the highest score was right on `choose`, with every group counting the same. It went from 72.2% after the first round to 85.3% after the last.
+
+**We tried twice as many rounds.** That gave 86.1%. We had decided to switch only for 1.5 points or more, so we kept the first model.
+
+### When is it sure enough?
+
+A wrong name is worse than "animal". Before the training we fixed a rule: take the lowest score, from 0.5, where at least 95% of the names on `choose` are right. That gave **0.66**. Below it, the site says "animal". On a video, the site also averages up to 5 looks and needs at least 2.
+
+### The result
+
+The final test ran once, on 24 December 2026. We changed nothing afterwards.
+
+| | `choose` | Final test |
+|---|---|---|
+| Names that are right, without held-back animals | 95% (390 of 410) | **97% (370 of 381)** |
+| Cut-outs of the ten groups with the right name | 72% (390 of 540) | **72% (370 of 517)** |
+| Held-back animals called just "animal" | none in this part | **84% (162 of 194)** |
+
+The two columns are close, so the model didn't only fit the photos we picked its settings on. If we count the held-back animals too, 90% of the names in the final test are right (370 of 413).
+
+**Why 72% here and 85% above?** The 85% counts the highest score, even when the model is unsure. The 72% counts only names it was sure enough to say.
+
+- **Best:** large lizard (100%), elephant (87%), bird (86%).
+- **Weakest:** wild pig (43%). For half of the wild pigs it says "animal". That is well below its 63% on `choose`.
+- **Large lizards look better than they are.** The finder sees only 41% of them, and without a box there is no name.
+- **"Bird" gives no alert,** so a wrong "bird" hides an animal. That happened to 4 of the 724 cut-outs without a bird.
+
+The table for each group and the most common mistakes are in [namer.md](namer.md).
+
+## 3. The listener: ready-made for now
+
+YAMNet knows 521 kinds of sound. Every 0.4 seconds the site gives it about the last second of sound and looks for screams, shouts, whistles and rustling. We tried nine real recordings, for practice only:
+
+- **Good:** a whistle was a strong call. Laughter and thunder gave no alert.
+- **Weak:** it was rarely sure of three short screams. It hardly heard rustling in real leaves: the score was 0.16 at most, and the site ignores anything under 0.25.
+
+That is why we want our own last part. It will learn from the 1,024 numbers YAMNet gives for each sound, and tell a call for help, rustling and everything else apart (#13). **Nothing of it is trained yet.** The site is ready for the file. More in [listener.md](listener.md).
+
+## 4. People: no AI model
+
+The site compares the colours of people's clothes to tell someone new from someone familiar. It never uses faces, and it forgets everyone when the video stops. More in [people.md](people.md).
+
+## How we kept the numbers honest
+
+- The rules for choosing were fixed before we saw the results.
+- The final test is used up. The script refuses to run it again in the same folder. A changed model needs new test photos.
+- Test clips are never used for training.
+- We report what the finder misses next to what the namer gets right.
+
+## What we don't know yet
+
+- **How well it works on a trail.** The photos are probably sharper than video from a moving backpack. The trials will show it (#21), next to a simple loudness and motion alarm.
+- **How fast it is on a phone.** We only measured laptops.
+- **Asian bears and tigers.** Only one cut-out in the final test shows an Asian bear, and one a tiger. So the scores say almost nothing about them.
+- **How new the held-back animals really were.** ImageNet has some of the same kinds, so the starting model may have seen them.
+- **If ImageNet's terms matter.** A copy on Hugging Face says its photos are only for non-commercial research and education. We found nothing that says if that covers a model that started from one trained on them ([credits.md](credits.md)).
+- **If every cut-out is right.** An AI assistant looked at all of them, most only as small pictures. No teammate has.
+
+## Do it again
+
+1. Get the photos and cut out the animals: [photos.md](photos.md).
+2. Train and score the namer: [namer.md](namer.md).
+3. Make the site's sound file from Google's: `training/sound/yamnet_to_onnx.py`.
+
+Every model, photo and sound we used is in [credits.md](credits.md). AI assistants helped to write the training code, run the training and check the cut-outs. The process log (#23) is the place for the full list.
