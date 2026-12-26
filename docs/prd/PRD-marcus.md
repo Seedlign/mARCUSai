@@ -74,7 +74,7 @@ A static website (TypeScript, Vite, Three.js), starting from the 3D mock-up, in 
 Not confirmed yet, unless a line says when it was checked. Challenge these.
 - The rules allow pre-trained models and public data. **Checked on 26 December 2026:** we found nothing in the rules that forbids them, and no sentence that says "allowed" in those words. We must credit all of them. What we read is in #1.
 - Sound: we train the last part of a pre-trained sound model (YAMNet is the first candidate) on public clips and our own recordings.
-- The finder will be a small MegaDetector version with a permissive licence. **Checked on 22 December 2026:** the licence is MIT, and it takes about 5 looks a second on the site on our laptop. A phone is not measured yet.
+- The finder will be a small MegaDetector version with a permissive licence. **Checked on 22 December 2026:** the licence is MIT, and it takes 3 to 5 looks a second on the site on our laptop (ADR-0003). A phone is not measured yet.
 - iNaturalist has enough photos for the main groups (counts checked 22 Dec). Some are non-commercial only, so each photo's licence is recorded.
 - FSD50K covers screams and shouts, but not whistles. The team records whistles and backpack noise.
 - Clothing is matched by colour first. A smarter method comes only if tests show it's needed.

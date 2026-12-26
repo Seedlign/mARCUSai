@@ -6,8 +6,8 @@ The whole story on one page: which models marcus uses, which one we trained, how
 
 - marcus uses three AI models. **We trained one of them: the namer, which says which animal it is.** The other two are ready-made.
 - When the namer gives a name to a kind of animal it learned from, the name is right 97% of the time (370 of 381). For kinds of animals it never learned, it says just "animal" 84% of the time (162 of 194).
-- It is careful. It gives the right name to 72% of the ten groups' cut-outs. For almost all the others it says "animal".
-- Our own sound model is not made yet (#13). No model has been tested on real trail clips yet (#21).
+- It is careful. When the finder has found the animal, the namer gives the right name for 72% of the ten groups. For almost all the others it says "animal". **Counting the photos where the finder failed too, 54% get the right name** (370 of 691).
+- Our own sound model is not made yet (#13). The trials with real trail clips are not done yet (#21).
 
 ## Three models, and one part without AI
 
@@ -30,27 +30,29 @@ flowchart LR
 
 All of them run in the browser, so no video or sound leaves the device ([ADR-0001](adr/adr-0001-run-both-models-in-the-browser.md)).
 
+Other pages say "two AI models": one for seeing and one for hearing. The one for seeing is really two, the finder and the namer.
+
 **Why two models for seeing?** One model that finds and names needs photos with a box drawn around each animal. The open photos we could get only say which animal it is. So a ready-made model finds the animal, and ours names it ([ADR-0003](adr/adr-0003-ready-made-finder-and-our-own-namer.md)).
 
 ## 1. The finder: chosen, not trained
 
-We chose it for its licence (MIT) and because it runs in a browser. On our laptop it takes about 7 looks a second alone, and about 5 on the site.
+We chose it for its licence (MIT) and because it runs in a browser. On our laptop it took about 7 looks a second alone, and about 5 on the site (22 December). On 25 December the site managed 3 or 4.
 
-We can't retrain it, so we worked around its mistakes in our own code:
+We didn't train it further. We worked around its mistakes in our own code:
 
 | What went wrong | What we changed |
 |---|---|
 | It called rocks on an empty path "animal" | Anything under 50% sure is only "maybe", and an animal alert needs two looks |
 | It gave things a weak person score, so the site said "Maybe person" | A person under 50% sure is not shown |
-| It called some animals close to the camera a person, such as a teammate's cat | The site looks at that spot again at another size before it believes it |
+| It called some animals close to the camera a person, such as a teammate's cat | When someone new is near, the site looks at that spot again at another size. Until that second look, it counts as a person |
 
-We tried the last change on 148 views where the finder had called an animal a person. Afterwards 6 still showed a person. Of 440 close views of real people, 7 lost their person box for a moment. This was practice with photos and one clip, not a trial. It also costs time: one picture then takes 2 or 3 looks.
+We tried the last change on 148 views where the finder had called an animal a person. Afterwards 87 showed an animal, 37 "maybe animal", 18 nothing, and 6 still a person. Of 440 close views of real people, 7 lost their person box for a moment. This was practice with photos and one clip, not a trial. It also costs time: one picture then takes 2 or 3 looks, so the site manages about 2 pictures a second. A device that needs more than a second for one look skips it.
 
 ## 2. The namer: trained by us
 
 ### The photos
 
-We listed 5,467 photos from iNaturalist, only with licences that allow reuse (CC0, CC BY and CC BY-SA). Then we split them into three parts before any training. One sighting is never in two parts, so the model can't be tested on an animal it has already seen.
+We listed 5,467 photos from iNaturalist, only with licences that allow reuse (CC0, CC BY and CC BY-SA). Then we split them into three parts before any training. One sighting is never in two parts, so the final test hardly ever shows an animal the model has already seen.
 
 The site gives the namer a cut-out of the animal, not the whole photo. So we ran our finder on every photo and cut the animals out the way the site does:
 
@@ -86,11 +88,12 @@ The final test ran once, on 24 December 2026. We changed nothing afterwards.
 |---|---|---|
 | Names that are right, without held-back animals | 95% (390 of 410) | **97% (370 of 381)** |
 | Cut-outs of the ten groups with the right name | 72% (390 of 540) | **72% (370 of 517)** |
+| All photos of the ten groups with the right name, also where the finder failed | not counted | **54% (370 of 691)** |
 | Held-back animals called just "animal" | none in this part | **84% (162 of 194)** |
 
 The two columns are close, so the model didn't only fit the photos we picked its settings on. If we count the held-back animals too, 90% of the names in the final test are right (370 of 413).
 
-**Why 72% here and 85% above?** The 85% counts the highest score, even when the model is unsure. The 72% counts only names it was sure enough to say.
+**Why 72% here and 85% above?** The 85% counts the highest score, even when the model is unsure, and includes "other animal". The 72% counts only names it was sure enough to say, for the ten groups.
 
 - **Best:** large lizard (100%), elephant (87%), bird (86%).
 - **Weakest:** wild pig (43%). For half of the wild pigs it says "animal". That is well below its 63% on `choose`.
@@ -117,14 +120,14 @@ The site compares the colours of people's clothes to tell someone new from someo
 - The rules for choosing were fixed before we saw the results.
 - The final test is used up. The script refuses to run it again in the same folder. A changed model needs new test photos.
 - Test clips are never used for training.
-- We report what the finder misses next to what the namer gets right.
+- We also count the photos where the finder failed, not only the ones where the namer had a chance.
 
 ## What we don't know yet
 
 - **How well it works on a trail.** The photos are probably sharper than video from a moving backpack. The trials will show it (#21), next to a simple loudness and motion alarm.
 - **How fast it is on a phone.** We only measured laptops.
-- **Asian bears and tigers.** Only one cut-out in the final test shows an Asian bear, and one a tiger. So the scores say almost nothing about them.
-- **How new the held-back animals really were.** ImageNet has some of the same kinds, so the starting model may have seen them.
+- **Asian bears and tigers.** The final test has only one cut-out of an Asian black, sun or sloth bear, and one of a tiger. So the scores say almost nothing about them.
+- **How new the held-back animals really were.** ImageNet has some of the same kinds, so the starting model may have seen them. For four kinds we don't find in its list, it says "animal" for 43 of 57 (75%).
 - **If ImageNet's terms matter.** A copy on Hugging Face says its photos are only for non-commercial research and education. We found nothing that says if that covers a model that started from one trained on them ([credits.md](credits.md)).
 - **If every cut-out is right.** An AI assistant looked at all of them, most only as small pictures. No teammate has.
 
