@@ -12,7 +12,7 @@ export interface Seen {
   name?: string
   /** 'new' once for each person, the first time they are seen. Leave it out if nobody checked. */
   met?: 'new' | 'familiar'
-  /** An animal our namer has not looked at often enough. The look counts, but the hiker is told a little later. */
+  /** An animal that was not looked at often enough yet, by our namer or by the finder's second look. The look counts, but the hiker is told a little later. */
   checking?: boolean
 }
 

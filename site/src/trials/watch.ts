@@ -63,7 +63,7 @@ export async function watch(trial: Trial, files: Map<string, File>, eyes: Finder
       if (video) {
         await goTo(video, at / 1000)
         const began = performance.now()
-        const { sightings, frame, names: named } = await eyes.look(video)
+        const { sightings, frame, names: named } = await eyes.look(video, true)
         times.push(performance.now() - began)
         names &&= named
         look.seen = toSeen(sightings, company, at)

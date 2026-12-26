@@ -5,7 +5,9 @@ Friends walking behind you should not set it off again and again. Someone new gi
 ```mermaid
 flowchart LR
   F[Finder: a person, 0.5 or surer] --> C[clothesOf: colours of the upper body and legs]
-  C --> M[company.meet]
+  C --> L[SecondLook: up close, is it an animal after all?]
+  L -->|no| M[company.meet]
+  L -->|an animal, or nothing| N[Not a person]
   M -->|new, once| R[rules: New person behind]
   M -->|familiar, or not sure| Q[Quiet]
 ```
@@ -41,6 +43,9 @@ One practice clip of a busy park (`docs/credits.md`), 9 seconds, with people we 
 ## Known limits
 
 - **People dressed alike are mixed up.** In a clip with about ten people, someone in dark grey was taken for someone in black, so they gave no notice.
+- **An animal can be taken for a person.** Up close, from a third of the picture, the finder looks again to catch this. It is still wrong now and then. A device that needs more than a second for one look doesn't look again, because alerts would come too late. If it only gets slow later, what it found counts for three more looks. The trial runner always looks again, because its clip waits. Further away it never looks again. The mistake is rare there, but such an animal can change between "person" and "animal" when it comes and goes.
+- **Someone real can get lost up close.** That happened to 7 of 440 practice views of people, when the finder looked again. They have no box, or show as "maybe animal", until a later look sees a person there. Their notice waits too.
+- An animal that takes the place of someone who was already checked stays a person while the site can follow it.
 - Someone who changes jackets, or walks from sun into deep shade, can look new.
 - When someone stands half behind another person, their colours mix. Three looks help, but not always.
 - When only the upper body shows, two people in the same shirt but other trousers are one person to it.
