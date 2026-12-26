@@ -113,7 +113,7 @@ function showWrist(idle: Idle, shown: Alert | null) {
   const words = shown ? [shown.message, shown.detail] : idle.words
   message.textContent = words[0]
   detail.textContent = words[1]
-  status.textContent = !shown ? idle.status : shown.blocked ? 'Check the clip' : shown.level === 'strong' ? 'Strong alert' : 'Gentle alert'
+  status.textContent = !shown ? idle.status : shown.broken ? 'Check the clip' : shown.level === 'strong' ? 'Strong alert' : 'Gentle alert'
   wrist.dataset.light = shown ? 'on' : idle.light
   arrow.toggleAttribute('data-show', !!shown && !shown.unplaced)
   // Point behind the wearer, leaning to the side the event came from.
@@ -164,7 +164,7 @@ function tell(e: TrailEvent, beat: Beat) {
   if (beat === 0) {
     loud.textContent = e.loud ? 'Buzzes' : 'Stays silent'
     // A simple alarm is right only when it warns for real events and is silent otherwise.
-    loud.dataset.ok = e.blocked ? 'neutral' : String(e.loud === (e.group === 'Should warn'))
+    loud.dataset.ok = e.fails ? 'neutral' : String(e.loud === (e.group === 'Should warn'))
     motion.textContent = 'Buzzes all the time'
     motion.dataset.ok = 'neutral'
   }

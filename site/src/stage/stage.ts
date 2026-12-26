@@ -11,6 +11,8 @@ import { Cast } from './cast'
 
 const $ = <T extends Element = HTMLElement>(s: string) => document.querySelector<T>(s)!
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
+/** The same limit as in the style sheet, which then puts the wrist screen at the bottom. */
+const phone = matchMedia('(max-width: 620px)')
 
 const canvas = $<HTMLCanvasElement>('#scene'), tag = $('#tag')
 const motors = [$('#motor-l'), $('#motor-r')]
@@ -45,7 +47,7 @@ hiker.body.add(clip.group)
 
 const actors: Record<Actor, THREE.Group> = {
   caller: new THREE.Group(), boar: new THREE.Group(), friends: new THREE.Group(), passer: new THREE.Group(), bird: new THREE.Group(),
-  monkey: new THREE.Group(), hidden: new THREE.Group(),
+  monkey: new THREE.Group(), hidden: new THREE.Group(), bushes: new THREE.Group(),
 }
 const caller = new Person({ shirt: 0xc8452f, trousers: 0x5b5344, skin: 0xc08a62 })
 actors.caller.add(caller.group)
@@ -70,6 +72,17 @@ for (const [x, z, s] of [[-0.75, -0.65, 1], [0.05, -0.95, 1.1], [-0.95, 0.35, 0.
   f.userData.cover = true
   actors.hidden.add(f)
 }
+// Ferns along the trail, and an unseen ball that stands for whatever rustles in them. The box goes around the ball.
+const ferns = Array.from({ length: 9 }, (_, i) => {
+  const f = new THREE.Mesh(fernGeo, fernMat)
+  f.rotation.y = i * 2; f.scale.setScalar(0.65 + (i % 3) * 0.12); f.castShadow = true
+  f.userData.cover = true
+  actors.bushes.add(f)
+  return f
+})
+const rustler = new THREE.Mesh(new THREE.SphereGeometry(0.5, 8, 6).scale(1, 0.7, 1).translate(0, 0.35, 0))
+rustler.visible = false
+actors.bushes.add(rustler)
 const friends = [
   new Person({ shirt: 0xd9a441, trousers: 0x3c3f4a, skin: 0x7d5236 }),
   new Person({ shirt: 0x5d8f8a, trousers: 0x5a4a3a, skin: 0xd0a07a, hat: 0xe8e2d2 }),
@@ -252,7 +265,7 @@ function reach(n: Beat) {
 /* ---------- simulation ---------- */
 const ease = (t: number) => 1 - Math.pow(1 - THREE.MathUtils.clamp(t, 0, 1), 3)
 let speed = 1.25, phase = 0, now = 0
-const v = new THREE.Vector3(), bounds = new THREE.Box3()
+const v = new THREE.Vector3(), toPicture = new THREE.Matrix4()
 let found = false
 /** Holds one moment, for pictures. */
 let still = false
@@ -280,31 +293,54 @@ function step(dt: number) {
 
   if (e) {
     const t = clock
+    // How far the hiker walked on. With reduced motion nobody walks, so things start where the walk leaves them by the time of the alert.
+    const passed = !calm ? speed * dt : t <= dt ? 1.25 * T.act : 0
     if (e.actor === 'caller') {
       if (t <= dt) actors.caller.position.set(-1.25, 0, 1.5)
-      actors.caller.position.z += speed * dt * 0.3
+      actors.caller.position.z += passed * 0.3
       actors.caller.rotation.y = -0.6
       caller.walk(0, 0)
       caller.wave(now)
     } else if (e.actor === 'boar') {
-      const k = ease(t / 3.2)
-      actors.boar.position.set(4.6 - k * 3.7, 0.12 * k, 5.6 - k * 1.5)
-      actors.boar.rotation.y = 1.15 - k * 0.95
+      const k = ease(t / 3.2), near = e.level === 'strong'
+      if (near) {
+        actors.boar.position.set(4.6 - k * 4.2, 0.12 * k, 5.6 - k * 2.3)
+        actors.boar.rotation.y = 1.15 - k * 0.95
+      } else {
+        // Stops next to the trail, as far back as the picture goes.
+        actors.boar.position.set(-4.6 + k * 3.15, 0, 4.8 - k * 0.2)
+        actors.boar.rotation.y = -1.5 + k * 0.95
+      }
+      // The far one is drawn a little smaller, as if it were further away than that.
+      actors.boar.scale.setScalar(near ? 1 : 0.85)
       boar.trot(t * 13, 1 - k)
     } else if (e.actor === 'monkey') {
       const k = ease(t / 3.4)
-      actors.monkey.position.set(-3.6 + k * 3, DECK * k, 5.4 - k * 1.5)
+      actors.monkey.position.set(-3.6 + k * 3.15, DECK * k, 5.4 - k * 2.1)
       actors.monkey.rotation.y = -1.2 + k * 1.1
       monkey.prowl(t, Math.max(1 - k, speed / 1.6))
     } else if (e.actor === 'hidden') {
-      if (t <= dt) actors.hidden.position.set(2.45, 0, 2.2)
-      actors.hidden.position.z += speed * dt * 0.42
+      if (t <= dt) actors.hidden.position.set(1.9, 0, 2.2)
+      actors.hidden.position.z += passed * 0.42
+    } else if (e.actor === 'bushes') {
+      const bushes = actors.bushes
+      if (t <= dt) {
+        bushes.position.set(-1.5, 0, 2.6)
+        ferns.forEach((f, i) => f.position.set((i % 2) * -0.3, 0, i * 0.8 - 4.6))
+      }
+      // The ferns stay on their spot as the hiker walks on. What rustles in them keeps up a little.
+      bushes.position.z += passed * 0.42
+      ferns.forEach((f, i) => {
+        f.position.z += passed * 0.58
+        const shake = calm ? 0 : Math.exp(-3 * f.position.z ** 2) * Math.max(0, Math.sin(t * 6))
+        f.rotation.z = Math.sin(t * 40 + i) * 0.3 * shake
+      })
     } else if (e.actor === 'bird') {
       const k = ease(t / 3.4)
       if (t <= dt) actors.bird.position.set(-3.4, DECK, 1.6)
       // Wanders on, then drifts back as the hiker leaves it behind.
       actors.bird.position.x = -3.4 + k * 2.9
-      actors.bird.position.z += speed * dt * 0.55
+      actors.bird.position.z += passed * 0.55
       actors.bird.rotation.y = -1.2 + k * 0.5
       bird.strut(t, 1 - k)
     } else if (e.actor === 'friends') {
@@ -332,10 +368,10 @@ function step(dt: number) {
     const p = calm ? (i + 1) / 5 : k % 1
     r.position.set(...e!.sound!)
     r.quaternion.copy(camera.quaternion)
-    r.scale.setScalar(0.15 + p * (e!.flash ? 11 : e!.id === 'faint' ? 2.2 : 3.6))
+    r.scale.setScalar(0.15 + p * (e!.flash ? 11 : e!.loud ? 3.6 : 2.2))
     const m = r.material as THREE.MeshBasicMaterial
     m.color.set(0xffffff)
-    m.opacity = (1 - p) * (e!.id === 'faint' ? 0.45 : 0.9)
+    m.opacity = (1 - p) * (e!.loud ? 0.9 : 0.45)
   })
 
   // Buzz pads on the backpack straps.
@@ -361,10 +397,11 @@ function step(dt: number) {
   })
 
   // What the rear camera covers, and what it found.
-  const blocked = !!e?.blocked && clock < T.end
-  clip.leaf.visible = blocked
-  cone.visible = view !== 'rear' && !blocked
-  clip.light.color.set(blocked ? 0xf0a81e : 0x18a77a)
+  const fails = clock < T.end ? e?.fails : undefined
+  clip.leaf.visible = fails === 'camera'
+  clip.mud.visible = fails === 'microphone'
+  cone.visible = view !== 'rear' && fails !== 'camera'
+  clip.light.color.set(fails ? 0xf0a81e : 0x18a77a)
   found = !!e?.seen && !!e.actor && actors[e.actor].visible && clock > T.decide && actors[e.actor].position.z > 1.3
   const live = cast.parts.some((p) => p.on)
   const level = live ? shown?.level : found && e!.level !== 'none' ? e!.level : undefined
@@ -386,24 +423,25 @@ function frameCamera(dt: number) {
     camera.lookAt(controls.target)
     if (glide === 1) controls.enabled = view !== 'rear'
   } else if (view !== 'rear') controls.update()
-  // Keep the same width visible on narrow screens.
-  const need = view === 'rear' ? 1 : 1.35
+  // Keep the same width visible on narrow screens. For the rear view that is what the clip's camera covers.
+  const need = 1.35
   camera.fov = camera.aspect < need ? THREE.MathUtils.radToDeg(2 * Math.atan((Math.tan(THREE.MathUtils.degToRad(baseFov) / 2) * need) / camera.aspect)) : baseFov
-  camera.updateProjectionMatrix()
+  // On a phone the wrist screen covers the bottom, so everything sits a little higher. Not under a real video, which covers the top.
+  const { clientWidth: w, clientHeight: h } = canvas
+  camera.setViewOffset(w, h, 0, phone.matches && !video.hasAttribute('data-on') ? h * 0.08 : 0, w, h)
   hiker.group.visible = !(view === 'rear' && glide > 0.75)
   canvas.style.filter = view === 'rear' && glide === 1 && clip.leaf.visible ? 'brightness(.12)' : ''
 
   $('#mirror').hidden = view !== 'rear'
   camera.updateMatrixWorld()
   tag.hidden = !found
+  tag.toggleAttribute('data-weak', current?.seen === 'Maybe animal')
   if (found) outline(tag, actors[current!.actor!], current!.seen!)
   // The nearest one keeps its name where two names would cover each other.
   const taken: Area[] = []
   cast.parts.forEach((p, i) => { tags[i].hidden = !p.on })
   for (const { p, i } of cast.parts.map((p, i) => ({ p, i })).filter(({ p }) => p.on).sort((a, b) => a.p.z - b.p.z)) {
-    const name = nameOf(p.kind, p.group), { l, t } = outline(tags[i], dress(i).group, name)
-    // About as large as the name in the style sheet.
-    const area = { l, t: t - 28, r: l + 20 + name.length * 8.5, b: t }
+    const area = outline(tags[i], dress(i).group, nameOf(p.kind, p.group))
     const covered = taken.some((o) => area.l < o.r && o.l < area.r && area.t < o.b && o.t < area.b)
     tags[i].toggleAttribute('data-nameless', covered)
     if (!covered) taken.push(area)
@@ -412,22 +450,28 @@ function frameCamera(dt: number) {
 
 interface Area { l: number; t: number; r: number; b: number }
 
-/** Flat box around something in the scene, like the ones the camera model draws. */
+/** Flat box around something in the scene, like the ones the camera model draws. It follows every point, so it also fits a turned body. Tells where the name is. */
 function outline(el: HTMLElement, thing: THREE.Object3D, name: string): Area {
   const { clientWidth: w, clientHeight: h } = canvas
   let l = Infinity, r = -Infinity, t = Infinity, b = -Infinity
+  thing.updateMatrixWorld()
   thing.traverse((o) => {
     if (!(o instanceof THREE.Mesh || o instanceof THREE.Sprite) || o.userData.cover) return
-    bounds.setFromObject(o)
-    for (let i = 0; i < 8; i++) {
-      v.set(i & 1 ? bounds.max.x : bounds.min.x, i & 2 ? bounds.max.y : bounds.min.y, i & 4 ? bounds.max.z : bounds.min.z).project(camera)
+    const points = o.geometry.attributes.position
+    toPicture.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(o.matrixWorld)
+    for (let i = 0; i < points.count; i++) {
+      v.fromBufferAttribute(points, i).applyMatrix4(toPicture)
       const x = ((v.x + 1) / 2) * w, y = ((1 - v.y) / 2) * h
       l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, y); b = Math.max(b, y)
     }
   })
+  l -= 6; t -= 6; r += 6; b += 6
+  // About as wide as the name in the style sheet. It slides along the box to stay in the picture.
+  const wide = 20 + name.length * 8.5, start = Math.max(Math.min(0, r - wide), Math.min(l, w - wide))
   el.dataset.label = name
-  Object.assign(el.style, { transform: `translate(${l - 6}px, ${t - 6}px)`, width: `${r - l + 12}px`, height: `${b - t + 12}px` })
-  return { l: l - 6, t: t - 6, r: r + 6, b: b + 6 }
+  el.style.setProperty('--slide', `${start - l}px`)
+  Object.assign(el.style, { transform: `translate(${l}px, ${t}px)`, width: `${r - l}px`, height: `${b - t}px` })
+  return { l: start, t: t - 28, r: start + wide, b: t }
 }
 
 /** Jumps to a fixed moment and stays there, for pictures. */

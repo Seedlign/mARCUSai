@@ -133,7 +133,7 @@ test('rustling is remembered for five seconds', () => {
 
 test('a camera that fails is said once, and calls still come through', () => {
   const rules = new Rules()
-  assert.deepEqual(rules.decide(null, [], 0), { level: 'gentle', side: 0, message: 'Camera not working', detail: 'Still listening', unplaced: true, blocked: true })
+  assert.deepEqual(rules.decide(null, [], 0), { level: 'gentle', side: 0, message: 'Camera not working', detail: 'Still listening', unplaced: true, broken: true })
   for (let t = 1; t <= 60; t++) assert.equal(rules.decide(null, [], t * SECOND), null, 'still failing')
   const alert = rules.decide(null, [call()], 61 * SECOND)
   assert.equal(short(alert), 'strong: Call for help')
@@ -142,7 +142,7 @@ test('a camera that fails is said once, and calls still come through', () => {
 
 test('a microphone that fails is said once, and animals still come through', () => {
   const rules = new Rules()
-  assert.deepEqual(rules.decide([], null, 0), { level: 'gentle', side: 0, message: 'Microphone not working', detail: 'Still looking', unplaced: true })
+  assert.deepEqual(rules.decide([], null, 0), { level: 'gentle', side: 0, message: 'Microphone not working', detail: 'Still looking', unplaced: true, broken: true })
   rules.decide([animal({ near: true })], null, SECOND)
   assert.equal(short(rules.decide([animal({ near: true })], null, 2 * SECOND)), 'strong: Animal behind')
 })
@@ -150,6 +150,7 @@ test('a microphone that fails is said once, and animals still come through', () 
 test('when both fail it does not say that one still works', () => {
   assert.equal(once(null, null)?.message, 'Camera and microphone not working')
   assert.equal(once(null, null)?.detail, 'No alerts until one works again')
+  assert.equal(once(null, null)?.broken, true)
 })
 
 // What the PRD leaves open. The team can still change these.

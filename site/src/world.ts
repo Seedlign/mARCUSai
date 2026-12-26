@@ -342,6 +342,7 @@ export class Clip {
   readonly group = new THREE.Group()
   readonly light: THREE.MeshBasicMaterial
   readonly leaf: THREE.Mesh
+  readonly mud = new THREE.Group()
 
   constructor() {
     const add = (geo: THREE.BufferGeometry, m: THREE.Material, x = 0, y = 0, z = 0) => {
@@ -362,5 +363,15 @@ export class Clip {
     this.leaf = add(plantGeometry(1, 0.26, 0.17, 0.03).rotateX(Math.PI / 2).translate(0, 0.13, 0), mat(0x6c8a33, { side: THREE.DoubleSide }), 0.02, 0, 0.09)
     this.leaf.rotation.z = 0.35
     this.leaf.visible = false
+    // Over both microphones, and off the lens and the light.
+    const mud = mat(0x5a4230)
+    for (const s of [-1, 1]) for (const [x, y, r] of [[0.081, 0.002, 0.026], [0.074, -0.028, 0.017], [0.094, 0.026, 0.011]]) {
+      const blob = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), mud)
+      blob.position.set(s * x, y, 0.044)
+      blob.scale.z = 0.35
+      this.mud.add(blob)
+    }
+    this.mud.visible = false
+    this.group.add(this.mud)
   }
 }
