@@ -71,10 +71,10 @@ A static website (TypeScript, Vite, Three.js), starting from the 3D mock-up, in 
 - `docs/adr/adr-0004-remember-people-by-clothing-for-one-hike.md`: people are remembered by clothing, for one hike only
 
 ## Assumptions
-Not confirmed yet. Challenge these.
-- The rules allow pre-trained models and public data. **Someone must check the full challenge PDF first.**
+Not confirmed yet, unless a line says when it was checked. Challenge these.
+- The rules allow pre-trained models and public data. **Checked on 26 December 2026:** we found nothing in the rules that forbids them, and no sentence that says "allowed" in those words. We must credit all of them. What we read is in #1.
 - Sound: we train the last part of a pre-trained sound model (YAMNet is the first candidate) on public clips and our own recordings.
-- The finder will be a small MegaDetector version with a permissive licence. Its licence and browser speed are unconfirmed. Fallback: a small general detector with an Apache licence.
+- The finder will be a small MegaDetector version with a permissive licence. **Checked on 22 December 2026:** the licence is MIT, and it takes about 5 looks a second on the site on our laptop. A phone is not measured yet.
 - iNaturalist has enough photos for the main groups (counts checked 22 Dec). Some are non-commercial only, so each photo's licence is recorded.
 - FSD50K covers screams and shouts, but not whistles. The team records whistles and backpack noise.
 - Clothing is matched by colour first. A smarter method comes only if tests show it's needed.

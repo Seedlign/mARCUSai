@@ -95,4 +95,5 @@ Each row has the group, the kind of animal, its scientific name, the part, the s
 
 1. Foxes are not in the list. Are they "wolf or dog" or "other animal"?
 2. Small cats, such as house cats and lynxes, are in "other animal", so that the model doesn't call them a big cat. Is that right?
-3. Do the competition's rules allow public photos like these? That is ticket #1.
+
+Public photos like these: we found nothing in the competition's rules that forbids them, and we must credit them (checked on 26 December 2026, #1).

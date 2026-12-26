@@ -41,6 +41,6 @@ SHA-256 of the weights: `13c3308955bbfaef262f175ac9c40e47b134573a93984f009220dd7
 
 [torchvision's README](https://github.com/pytorch/vision#pre-trained-model-license) says its ready-made models may have terms of their own, that come from the data they were trained on. This one was trained on ImageNet. The [ImageNet page on Hugging Face](https://huggingface.co/datasets/ILSVRC/imagenet-1k) copies ImageNet's terms, which allow the photos only for non-commercial research and education. We could not open ImageNet's own site on 24 December 2026 to compare. We found nothing that says if the terms also cover models trained on the photos.
 
-Our own model also learned from the 5,467 photos in the table above. Whether the challenge allows ready-made models is part of ticket #1. If it doesn't, we train again without it.
+Our own model also learned from the 5,467 photos in the table above. We found nothing in the challenge's rules that forbids ready-made models or public photos (checked on 26 December 2026, #1). The rules don't mention ImageNet's terms, so that question stays open.
 
 SHA-256 of the file: `7ebf99e03e254b273379b23edca7ec0da9f48273b23a332b93c1c99d49e86e8f`.
