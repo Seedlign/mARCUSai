@@ -2,12 +2,12 @@
 
 What we ask, how we write it down, and what we change because of it (#9). We need 3 to 5 hikers, and at least one person with a visual or hearing impairment.
 
-**Status:** questions drafted by Romeo-04 on 27 December 2026. Ric leads this. **Nobody has been asked yet.**
+**Status:** questions drafted by Romeo-04 on 27 December 2026. Ric leads this. **Nobody has been asked yet.** Romeo-04 proposes to ask people around 4 and 5 January 2027. Ric still has to agree.
 
 ## Before you start
 
 - It takes about 15 minutes, in person, by call or by chat. Let them choose what works for them.
-- Say this first: "We're students, and we're working on a project about hiking for a competition. We'd like to ask how you hike. You can skip any question or stop at any time. We put a short summary on a public website, without your name. Until 2 January you can ask us to leave your answers out. After that, old versions can stay online. Is that OK?"
+- Say this first: "We're students, and we're working on a project about hiking for a competition. We'd like to ask how you hike. You can skip any question or stop at any time. We put a short summary on a public website, without your name. Until 7 January you can ask us to leave your answers out. After that, old versions can stay online. Is that OK?"
 - Ask on its own: "May we quote you, without your name?"
 - Only start after a yes. Ask a parent too if the person is under 18.
 - Don't record sound or video. Take notes.
@@ -52,7 +52,7 @@ Let them use it their own way: with a screen reader, without sound, or on a phon
 
 This repo is public. **No names, contact details, photos, schools, workplaces or exact places.** With so few people, small details can give someone away, so keep the lines general. Don't put a visual or hearing impairment in a line. Only write the total below.
 
-Keep your own notes off the repo. Delete them, and any chat messages with answers, after 4 January.
+Keep your own notes off the repo. Delete them, and any chat messages with answers, after 9 January.
 
 People asked: … · With a visual or hearing impairment: …
 
@@ -66,7 +66,7 @@ Use their own words only if they agreed to be quoted.
 
 ## What we keep, change or drop
 
-Fill this in after the last talk. Each line needs a hiker's answer behind it.
+Fill this in after the last talk. Each line needs a hiker's answer behind it. We add no new features after 1 January, so an answer from after that can change our words, or what we would build next.
 
 | Keep, change or drop | What | Because (which hiker) |
 |---|---|---|
