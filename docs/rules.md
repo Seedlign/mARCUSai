@@ -64,6 +64,6 @@ Our AI has to beat these. They are in `site/src/rules/alarms.ts` and use no AI. 
 | `loudness` | Anything loud is a call for help. With two channels, the louder one gives the side |
 | `motion` | Anything that moves is an animal. A lot of movement is near |
 
-**Not decided yet, for the test plan (#10):** an alarm that is already going when the thing to notice starts gives no new alert, so the table shows no time for it. The plan must say whether that counts as right.
+**Not decided yet, for the test plan (#10):** an alarm that is already going when the thing to notice starts gives no new alert, so the table shows no time for it. The [draft plan](test-plan/README.md) proposes that it's not right, and that we say how often it happens.
 
 Their cut-offs are starting values. Set them on practice clips, before the trials, and give the alarms a fair chance: a weak opponent proves nothing.

@@ -24,6 +24,7 @@ docs/workflow.md         how we work
 docs/models.md           how we made the AI models: the whole story on one page
 docs/namer.md            our own animal model: how good it is, its mistakes, how to train it, its file format
 docs/trials.md           how to run the test clips, and the format of the plan
+docs/test-plan/          what we test, what counts as right, our targets, and the list of trials
 docs/photos.md           the photos our animal model learns from, how to get them and cut out the animals
 docs/listener.md         how the site hears, and the file format our own sound model must have
 docs/people.md           how the site tells new people from familiar ones, without faces

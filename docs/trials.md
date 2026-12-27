@@ -52,7 +52,7 @@ Two lines for each trial, one for each side: `our AI` and `simple alarms`. It re
 | `started` | When this run started, so two tables are never mixed up |
 | `note` | Something to know, such as a clip without sound, or that it can't name animals yet |
 
-It doesn't say who was right. The test plan decides that.
+It doesn't say who was right. The [test plan](test-plan/README.md) decides that.
 
 - **Alerts before `starts` are in `happened` too.** They are false alarms, unless the plan says otherwise.
 - **An alert that is already going isn't given again** (`docs/rules.md`). So a simple alarm that rings all the time can have no time after `starts`.
