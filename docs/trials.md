@@ -2,7 +2,7 @@
 
 Runs the same clips through our AI and the simple alarms, and saves a table. It is the page `trials.html` of the site, a tool for the team. Nothing on the site links to it.
 
-**Status:** the plan's format below is proposed by Romeo-04 on 23 December 2026. Ric still has to agree, because the test plan (#10) decides what is in it.
+**Status:** the plan's format below was proposed by Romeo-04 on 23 December 2026. The [test plan](test-plan/README.md), which Ric agreed to on 27 December, uses it.
 
 **Don't run the real trials before the test plan is merged.** Use practice clips until then.
 
@@ -52,7 +52,7 @@ Two lines for each trial, one for each side: `our AI` and `simple alarms`. It re
 | `started` | When this run started, so two tables are never mixed up |
 | `note` | Something to know, such as a clip without sound, or that it can't name animals yet |
 
-It doesn't say who was right. The test plan decides that.
+It doesn't say who was right. The [test plan](test-plan/README.md) decides that.
 
 - **Alerts before `starts` are in `happened` too.** They are false alarms, unless the plan says otherwise.
 - **An alert that is already going isn't given again** (`docs/rules.md`). So a simple alarm that rings all the time can have no time after `starts`.
