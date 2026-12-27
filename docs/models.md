@@ -12,7 +12,7 @@ The whole story on one page: which models marcus uses, which one we trained, how
 ## Three models, and one part without AI
 
 ```mermaid
-flowchart LR
+flowchart TB
   V[Video] --> F["Finder: where is an animal or a person?<br>Ready-made"]
   F -->|animal| N["Namer: which animal?<br>Trained by us"]
   F -->|person| P["Clothing colours: new or familiar?<br>No AI"]
