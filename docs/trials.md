@@ -2,7 +2,7 @@
 
 Runs the same clips through our AI and the simple alarms, and saves a table. It is the page `trials.html` of the site, a tool for the team. Nothing on the site links to it.
 
-**Status:** the plan's format below is proposed by Romeo-04 on 23 December 2026. Ric still has to agree, because the test plan (#10) decides what is in it.
+**Status:** the plan's format below was proposed by Romeo-04 on 23 December 2026. The [test plan](test-plan/README.md), which Ric agreed to on 27 December, uses it.
 
 **Don't run the real trials before the test plan is merged.** Use practice clips until then.
 

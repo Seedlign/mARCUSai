@@ -2,7 +2,7 @@
 
 What we test, what counts as right, and what we aim for. We write it before we test, so we can't move the goal afterwards.
 
-**Status:** drafted by Romeo-04 on 27 December 2026. **Not agreed yet.** Ric leads this (#10), and every number under "Targets" is a proposal. No trial runs before this line says who agreed and on which date, and this page is merged.
+**Status:** drafted by Romeo-04 and **agreed by Ric on 27 December 2026**, with the targets below (#10). No trial runs before this page is merged.
 
 ## The trials
 
@@ -37,7 +37,8 @@ If we can't find a clip, we take its trial out before the first run, and say so.
 1. Put the files in one folder, with the names from `trials.csv`.
 2. Replace each `?` under `starts` with the second from the table below, to a tenth. Where `expected` says `seen from ?`, write when the animal is first in the picture. The runner refuses a `?` under `starts`, but not under `expected`, so check that none is left. Two people do this together.
 3. Set the cut-offs of the simple alarms on practice clips, so they get a fair chance.
-4. Commit `trials.csv`. Write down that commit, the laptop and the browser.
+4. Make the plan for the [vision-only run](#the-vision-only-run) from `trials.csv`.
+5. Commit both plans. Write down that commit, the laptop and the browser.
 
 | Trials | `starts` is when a person can first |
 |---|---|
@@ -50,13 +51,13 @@ If we can't find a clip, we take its trial out before the first run, and say so.
 
 From then on nothing changes: not the AI, the rules, the cut-offs, the clips or the targets.
 
-**A bad score is not a bug.** A bug is something that works differently from what our docs say. If we find one, we write it down, fix it and run **all** trials again. We show both tables, and the first one stays our main result.
+**A bad score is not a bug.** A bug is something that works differently from what our docs say. If we find one, we write it down, fix it and run **all** trials again, the vision-only run too. We show both tables, and the first one stays our main result.
 
 ## What counts as right
 
 Two people score the saved table apart from each other, then compare. A third person decides where they differ.
 
-**A trial is right when the expected alert comes within 5 seconds after the thing starts.** We propose 5 seconds because a later warning helps little. Where the plan says `seen from`, it may come as early as that second. Everywhere else it may come half a second early, because people can't write down the exact moment. An early alert counts as 0 seconds.
+**A trial is right when the expected alert comes within 5 seconds after the thing starts.** We chose 5 seconds because a later warning helps little. Where the plan says `seen from`, it may come as early as that second. Everywhere else it may come half a second early, because people can't write down the exact moment. An early alert counts as 0 seconds.
 
 | Expected | Our AI is right when |
 |---|---|
@@ -84,11 +85,22 @@ They get the same clips, sounds and rules, in the same run. They can't name anyt
 - Wherever an animal or a person is expected, in part E too, any "Animal behind" in time is right, strong or gentle, and never a false alarm.
 - For a call, "Call for help" in time is right. For `nothing`, it's the same as for our AI.
 
-**An alarm that was already ringing** gives no new alert when the thing starts. We propose that this is **not right**, for our AI too: an alert that came for nothing doesn't tell the hiker that something new is there. We say how often it happened, so anyone can count it the other way. In 28 and 29 an alarm may still be ringing for the first person, who was real, so we list those two on their own.
+**An alarm that was already ringing** gives no new alert when the thing starts. This is **not right**, for our AI too: an alert that came for nothing doesn't tell the hiker that something new is there. We say how often it happened, so anyone can count it the other way. In 28 and 29 an alarm may still be ringing for the first person, who was real, so we list those two on their own.
+
+## The vision-only run
+
+The judges see three versions: the simple alarms, our AI with vision only, and our AI with vision and sound. The main run gives the first and the last. This second run gives the middle one, and needs no new code.
+
+- **58 trials, not 68.** Copy `trials.csv` to `trials-vision.csv`. Take out the 10 trials without a clip: 51 to 54 and 57 to 62.
+- **No sound.** Write `silence.wav` under `sound` in every line that is left. Make it at least as long as the longest clip. An empty cell is wrong, because the runner then plays the clip's own sound.
+- **Run it** after the main run, with the same commit, laptop and browser. Use a second folder, because the runner only reads a plan called `trials.csv`.
+- **Score it the same way.** Without sound it can't give a "Call for help", so all 17 trials that expect one (31 to 44 and 65 to 67) will be wrong. That shows what the sound adds.
+- **Compare the three versions on these 58 trials only.** Take the other two from the main run, and leave out the simple alarms' lines from this one.
+- The targets below are for the main run. This run has none.
 
 ## Targets
 
-**Proposed, for the team to change before the merge.** They say what we think is good enough to show. They are not predictions. If we take trials out, the share stays the same.
+They say what we think is good enough to show. They are not predictions. If we take trials out, the share stays the same.
 
 | What | Target for our AI |
 |---|---|
@@ -109,10 +121,14 @@ What we know so far, from practice and from test photos, not from trials:
 
 ## What we report
 
+From the main run, with all 68 trials:
+
 - For our AI and the simple alarms, for each part and in total: how many right, how many false alarms, how many quiet trials with one, and the middle response time.
 - Names: right, wrong, and "animal".
 - Every mistake in one line, with what probably caused it.
-- The whole saved table, how many different clips and sounds we used, and what we didn't test.
+- The saved tables of both runs, how many different clips and sounds we used, and what we didn't test.
+
+Then the three versions side by side, on the 58 trials of the vision-only run: how many right, and how many false alarms.
 
 These numbers go into the design note (#22).
 
@@ -129,9 +145,11 @@ The trial runner can't do these. We report them as done or not done, not as part
 | Works without hearing | The same, with the sound off |
 | A real phone | Voice, vibration and screen on an Android phone |
 
-## For Ric to decide
+## What Ric decided
 
-1. Are the targets right?
-2. Is an alarm that was already ringing not right, as proposed?
-3. Is a "Possible call for help" not enough, as proposed?
-4. The judges should see three versions: simple alarms, vision, then vision and sound. The runner compares only the first and the last. Do we want the middle one too? It needs no new code: run the plan again with a silent file as every `sound`, and leave out the 10 trials that are sound only.
+On 27 December 2026, in the review of this plan:
+
+1. The targets are right as proposed. Calls for help may miss theirs. We keep the target and report a miss as a miss.
+2. An alarm that was already ringing is not right. We say how often it happened.
+3. A "Possible call for help" is not enough. We count those separately.
+4. We also run vision without sound, so the judges see all three versions.
