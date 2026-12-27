@@ -21,6 +21,7 @@ Tests use Node's own test runner, so there is nothing extra to install. A test i
 docs/prd/PRD-marcus.md   what we build, how it behaves, the module interfaces
 docs/adr/                why it is designed this way
 docs/workflow.md         how we work
+docs/models.md           how we made the AI models: the whole story on one page
 docs/namer.md            our own animal model: how good it is, its mistakes, how to train it, its file format
 docs/trials.md           how to run the test clips, and the format of the plan
 docs/photos.md           the photos our animal model learns from, how to get them and cut out the animals
