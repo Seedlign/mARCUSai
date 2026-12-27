@@ -137,4 +137,4 @@ The site compares the colours of people's clothes to tell someone new from someo
 2. Train and score the namer: [namer.md](namer.md).
 3. Make the site's sound file from Google's: `training/sound/yamnet_to_onnx.py`.
 
-Every model, photo and sound we used is in [credits.md](credits.md). AI assistants helped to write the training code, run the training and check the cut-outs. The process log (#23) is the place for the full list.
+Every model, photo and sound we used is in [credits.md](credits.md).
