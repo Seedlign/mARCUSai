@@ -7,18 +7,17 @@
 ## From input to decision
 
 ```mermaid
-%%{init: {"flowchart": {"rankSpacing": 30, "nodeSpacing": 25}}}%%
 flowchart LR
   subgraph Sense
-    F["Camera, then<br>the finder: animal<br>or person?"] --> N["Our namer:<br>which animal?"]
-    F --> P["Clothing colours:<br>new or familiar?"]
-    H["Microphones, then<br>YAMNet + our part:<br>call or rustle?"]
+    N["Camera: which animal? Finder, then our namer"]
+    P["Camera: someone new? Finder, then clothing colours"]
+    H["Microphones: call or rustle? YAMNet, then our part"]
   end
   subgraph Decide
     R[Written rules]
   end
   subgraph Act
-    A["Voice,<br>vibration,<br>screen"]
+    A["Voice, vibration, screen"]
   end
   N --> R
   P --> R
