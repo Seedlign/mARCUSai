@@ -1,24 +1,24 @@
 trial,clip,sound,starts,expected
-1,bear-near.mp4,,?,strong bear
+1,bear-near.mp4,,?,strong bear; seen from ?
 2,bear-far.mp4,,?,gentle bear
-3,big-cat-near.mp4,,?,strong big cat
+3,big-cat-near.mp4,,?,strong big cat; seen from ?
 4,big-cat-far.mp4,,?,gentle big cat
-5,wild-pig-near.mp4,,?,strong wild pig
+5,wild-pig-near.mp4,,?,strong wild pig; seen from ?
 6,wild-pig-far.mp4,,?,gentle wild pig
-7,monkey-near.mp4,,?,strong monkey
+7,monkey-near.mp4,,?,strong monkey; seen from ?
 8,monkey-far.mp4,,?,gentle monkey
-9,wolf-or-dog-near.mp4,,?,strong wolf or dog
+9,wolf-or-dog-near.mp4,,?,strong wolf or dog; seen from ?
 10,wolf-or-dog-far.mp4,,?,gentle wolf or dog
-11,deer-near.mp4,,?,strong deer
+11,deer-near.mp4,,?,strong deer; seen from ?
 12,deer-far.mp4,,?,gentle deer
-13,cattle-near.mp4,,?,strong cattle
+13,cattle-near.mp4,,?,strong cattle; seen from ?
 14,cattle-far.mp4,,?,gentle cattle
-15,elephant-near.mp4,,?,strong elephant
+15,elephant-near.mp4,,?,strong elephant; seen from ?
 16,elephant-far.mp4,,?,gentle elephant
-17,large-lizard-near.mp4,,?,strong large lizard
+17,large-lizard-near.mp4,,?,strong large lizard; seen from ?
 18,large-lizard-far.mp4,,?,gentle large lizard
-19,other-animal-1.mp4,,?,strong animal
-20,other-animal-2.mp4,,?,strong animal
+19,other-animal-1.mp4,,?,strong animal; seen from ?
+20,other-animal-2.mp4,,?,strong animal; seen from ?
 21,person-1.mp4,,?,one gentle person
 22,person-2.mp4,,?,one gentle person
 23,person-3.mp4,,?,one gentle person
@@ -53,16 +53,16 @@ trial,clip,sound,starts,expected
 52,,laughing-2.wav,,nothing
 53,,thunder-1.wav,,nothing
 54,,thunder-2.wav,,nothing
-55,,leaves-1.wav,,nothing
-56,,leaves-2.wav,,nothing
+55,trail-1.mp4,leaves-1.wav,,nothing
+56,trail-2.mp4,leaves-2.wav,,nothing
 57,,steps-1.wav,,nothing
 58,,steps-2.wav,,nothing
 59,,steps-3.wav,,nothing
 60,,wind-1.wav,,nothing
 61,,rain-1.wav,,nothing
 62,,stream-1.wav,,nothing
-63,hidden-1.mp4,leaves-3.wav,?,gentle something nearby
-64,hidden-2.mp4,leaves-4.wav,?,gentle something nearby
+63,hidden-1.mp4,leaves-3.wav,?,gentle something nearby; seen from ?
+64,hidden-2.mp4,leaves-4.wav,?,gentle something nearby; seen from ?
 65,trail-1.mp4,whistle-in-steps-1.wav,?,strong call
 66,trail-2.mp4,whistle-in-steps-2.wav,?,strong call
 67,bear-near.mp4,scream-1.wav,?,strong call

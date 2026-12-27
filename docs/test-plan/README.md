@@ -13,7 +13,7 @@ What we test, what counts as right, and what we aim for. We write it before we t
 | A. Animals | 1-20 | Each of the 9 groups that should give an alert, once near and once far. Two near animals of kinds we didn't train | Near is strong, far is gentle |
 | B. People | 21-30 | Someone new, someone who leaves and comes back, a second person, a group | One gentle notice for each new person, then quiet |
 | C. Calls for help | 31-44 | 5 screams, 5 shouts and 4 whistles, with an empty trail in view | Strong |
-| D. Quiet | 45-62 | Empty trails, birds, laughter, thunder, leaves, steps with a backpack, wind, rain, a stream. The sounds are played without a picture | Nothing |
+| D. Quiet | 45-62 | Empty trails, birds, laughter, thunder, leaves, steps with a backpack, wind, rain, a stream. Most sounds are played without a picture | Nothing |
 | E. Two things at once | 63-68 | Rustling and a half-hidden animal, a whistle while walking, a scream next to a bear, a new person and laughter | See the list |
 
 It needs 38 clips and 30 sounds. Some are used more than once, so we say that next to the results. The clips come from #5 and the sounds from #6.
@@ -26,6 +26,7 @@ It needs 38 clips and 30 sounds. Some are used more than once, so we say that ne
 - **Near** means the animal is at least a third as wide as the picture, or a third as tall. **Far** means smaller than both, for the whole clip. Leave out clips that are close to the line.
 - The thing starts at least 2 seconds into the clip, if possible. The clip goes on for at least 5 seconds after that.
 - A sound without a picture lasts at least 10 seconds.
+- In 28 and 29, the second person appears at least 5 seconds after the first.
 - Write down the source and licence of each one in `docs/credits.md`. Keep the files out of the repo.
 - Nobody screams or blows a whistle on a public trail.
 
@@ -34,7 +35,7 @@ If we can't find a clip, we take its trial out before the first run, and say so.
 ## Before the first run
 
 1. Put the files in one folder, with the names from `trials.csv`.
-2. Replace each `?` under `starts` with the second from the table below, to a tenth. The runner refuses the plan while a `?` is left. Two people do this together.
+2. Replace each `?` under `starts` with the second from the table below, to a tenth. Where `expected` says `seen from ?`, write when the animal is first in the picture. The runner refuses a `?` under `starts`, but not under `expected`, so check that none is left. Two people do this together.
 3. Set the cut-offs of the simple alarms on practice clips, so they get a fair chance.
 4. Commit `trials.csv`. Write down that commit, the laptop and the browser.
 
@@ -55,7 +56,7 @@ From then on nothing changes: not the AI, the rules, the cut-offs, the clips or 
 
 Two people score the saved table apart from each other, then compare. A third person decides where they differ.
 
-**A trial is right when the expected alert comes within 5 seconds after the thing starts.** We propose 5 seconds because a later warning helps little. An alert up to half a second early also counts, as 0 seconds, because people can't write down the exact moment.
+**A trial is right when the expected alert comes within 5 seconds after the thing starts.** We propose 5 seconds because a later warning helps little. Where the plan says `seen from`, it may come as early as that second. Everywhere else it may come half a second early, because people can't write down the exact moment. An early alert counts as 0 seconds.
 
 | Expected | Our AI is right when |
 |---|---|
@@ -83,7 +84,7 @@ They get the same clips, sounds and rules, in the same run. They can't name anyt
 - Wherever an animal or a person is expected, in part E too, any "Animal behind" in time is right, strong or gentle, and never a false alarm.
 - For a call, "Call for help" in time is right. For `nothing`, it's the same as for our AI.
 
-**An alarm that was already ringing** gives no new alert when the thing starts. We propose that this is **not right**, for our AI too: an alert that came for nothing doesn't tell the hiker that something new is there. We say how often it happened, so anyone can count it the other way.
+**An alarm that was already ringing** gives no new alert when the thing starts. We propose that this is **not right**, for our AI too: an alert that came for nothing doesn't tell the hiker that something new is there. We say how often it happened, so anyone can count it the other way. In 28 and 29 an alarm may still be ringing for the first person, who was real, so we list those two on their own.
 
 ## Targets
 
@@ -133,4 +134,4 @@ The trial runner can't do these. We report them as done or not done, not as part
 1. Are the targets right?
 2. Is an alarm that was already ringing not right, as proposed?
 3. Is a "Possible call for help" not enough, as proposed?
-4. The judges should see three versions: simple alarms, vision, then vision and sound. The runner compares only the first and the last. Do we want the middle one too? It needs no new code: run the plan again with a silent file as every `sound`.
+4. The judges should see three versions: simple alarms, vision, then vision and sound. The runner compares only the first and the last. Do we want the middle one too? It needs no new code: run the plan again with a silent file as every `sound`, and leave out the 10 trials that are sound only.
