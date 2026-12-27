@@ -50,7 +50,7 @@ Checked on 24 December 2026 in Chrome on a laptop with Intel graphics:
 
 ## How to train it
 
-You need the cut-outs ([photos.md](photos.md)) and the ready-made model that ours starts from ([credits.md](credits.md)). `train.py` names the Python packages and the versions we used. Fourteen rounds took about 50 minutes on a laptop without a graphics card for AI.
+You need the cut-outs ([photos.md](photos.md)) and the ready-made model that ours starts from ([credits.md](credits.md)). `train.py` names the Python packages and the versions we used. Fourteen rounds took about 50 minutes on a laptop's processor. Its graphics card, an RTX 3050, was not used.
 
 ```
 cd training/namer
