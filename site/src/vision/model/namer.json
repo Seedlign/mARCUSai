@@ -1,0 +1,27 @@
+{
+  "groups": [
+    "bear",
+    "big cat",
+    "wild pig",
+    "monkey",
+    "wolf or dog",
+    "deer",
+    "cattle",
+    "elephant",
+    "large lizard",
+    "bird",
+    "other animal"
+  ],
+  "size": 224,
+  "mean": [
+    0.485,
+    0.456,
+    0.406
+  ],
+  "std": [
+    0.229,
+    0.224,
+    0.225
+  ],
+  "sureFrom": 0.66
+}

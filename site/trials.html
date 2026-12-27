@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Trial runner</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='12' fill='%23d63417'/%3E%3Cpath d='M24 9v29M11 26l13 13 13-13' fill='none' stroke='white' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+</head>
+<body>
+  <main class="trials">
+    <h1>Trial runner</h1>
+    <p>Runs the same clips through our AI and the simple alarms. The files stay on this device.</p>
+    <div class="group">
+      <button id="choose">Choose the folder</button>
+      <button id="run" hidden></button>
+      <button id="save" hidden>Save the table</button>
+      <input id="folder" type="file" webkitdirectory hidden />
+      <div class="result">
+        <span id="says" aria-live="polite">It needs the test clips and a plan called trials.csv.</span>
+        <progress id="progress" max="1" value="0" aria-label="Progress" hidden></progress>
+      </div>
+    </div>
+    <table id="table" hidden>
+      <thead><tr><th scope="col">Trial</th><th scope="col">Expected</th><th scope="col">Our AI</th><th scope="col">Simple alarms</th></tr></thead>
+      <tbody id="lines"></tbody>
+    </table>
+  </main>
+  <script type="module" src="/src/trials/page.ts"></script>
+</body>
+</html>

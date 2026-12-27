@@ -45,6 +45,7 @@ A small, obvious fix needs only steps 1, 4, 5 and 6.
 
 - Fill in the template. Say what was tested and what wasn't.
 - A teammate checks every pull request before it merges.
+  - **Exception, 23 December 2026, decided by Ric and passed on by Romeo-04:** Romeo-04 may merge their own pull requests. First an AI agent reviews each one, the findings are fixed, and it is checked against its ticket's "Finished when" list. This covers only Romeo-04's own pull requests.
 - **If the screen changes, show pictures of it:**
   1. Take one picture of each changed screen or state. Do it at both widths when the layout changes.
   2. Save them in `docs/screenshots/` with clear names, and commit them last, on their own.

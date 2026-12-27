@@ -4,15 +4,16 @@ A website where real trail video and sound go through two AI models, and a 3D hi
 
 ## Commands
 
-Run these in `prototype/`.
+Run these in `site/`.
 
 ```
 npm ci
 npm run dev        # also shows a Network address for a phone
+npm test           # logic tests, files named *.test.ts
 npm run build      # checks types, then builds. Run it before every pull request
 ```
 
-There are no tests yet. Whoever adds the first ones adds the command here.
+Tests use Node's own test runner, so there is nothing extra to install. A test imports files with the `.ts` ending.
 
 ## Layout
 
@@ -20,9 +21,31 @@ There are no tests yet. Whoever adds the first ones adds the command here.
 docs/prd/PRD-marcus.md   what we build, how it behaves, the module interfaces
 docs/adr/                why it is designed this way
 docs/workflow.md         how we work
-prototype/src/events.ts  the scripted situations and their wording
-prototype/src/main.ts    scene, controls and simulation loop
-prototype/src/world.ts   forest, people, animals and the clip
+docs/models.md           how we made the AI models: the whole story on one page
+docs/namer.md            our own animal model: how good it is, its mistakes, how to train it, its file format
+docs/trials.md           how to run the test clips, and the format of the plan
+docs/photos.md           the photos our animal model learns from, how to get them and cut out the animals
+docs/listener.md         how the site hears, and the file format our own sound model must have
+docs/people.md           how the site tells new people from familiar ones, without faces
+docs/alerts.md           how an alert reaches the hiker: voice, vibration and screen
+docs/credits.md          source and licence of every model, clip and sound
+docs/interviews.md       what we ask hikers, and what we keep, change or drop because of it
+site/src/events.ts       the scripted situations and their wording
+site/src/main.ts         the page: situations, wrist screen, what the hiker is told
+site/src/alert.ts        what an alert is. The rules and the stories make them
+site/src/alerts/         the voice, and which ways are on. Never all off
+site/src/rules/          when the hiker is told something, and the simple alarms. docs/rules.md explains it
+site/src/stage/          the 3D scene. show(sightings, alert) acts out a real video, play(event) a scripted story
+site/src/world.ts        forest, people, animals and the clip
+site/src/vision/         the finder: people and animals in a video frame, which side and how near. The namer: which animal
+site/src/hearing/        the listener: calls for help and rustling, and which side
+site/src/company/        remembers people by the colours of their clothes, in memory only
+site/src/live/           runs the finder and the listener on a clip or webcam and tells the page what they found
+site/src/offline/        keeps the site and the AI on the device, so it works without internet
+site/src/trials/         the page trials.html: test clips through our AI and the simple alarms, saved as a table
+training/photos/         the list of training photos, and the scripts that made it, download it and cut out the animals
+training/namer/          trains our own animal model on the cut-outs, and counts how often it is right
+training/sound/          makes the site's sound model file from Google's
 ```
 
 `rules` uses no AI, and must work without the site or the 3D scene.
@@ -38,7 +61,7 @@ prototype/src/world.ts   forest, people, animals and the clip
 7. Test clips are never used for training. Targets never change after results are seen.
 8. No new features after 1 January 2027.
 9. Never invent a number, a date or a test result.
-10. Never force-push. Never merge a pull request that no teammate has checked.
+10. Never force-push. Never merge a pull request that no teammate has checked. Exception, 23 December 2026, decided by Ric and passed on by Romeo-04: they may merge their own, after an agent's review and a check against the ticket (`docs/workflow.md`).
 
 ## Decisions
 

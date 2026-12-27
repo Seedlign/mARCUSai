@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>The clip that watches your back</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='12' fill='%23d63417'/%3E%3Cpath d='M24 9v29M11 26l13 13 13-13' fill='none' stroke='white' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+</head>
+<body>
+  <main>
+    <section class="stage" aria-label="3D view of a hiker wearing the clip">
+      <canvas id="scene"></canvas>
+      <div id="tag" class="tag" hidden></div>
+      <header>
+        <h1>The clip that watches your back</h1>
+        <p>Warns hikers about what they can't see behind them. The situations are scripted. The real videos use real AI.</p>
+      </header>
+      <div class="views" role="group" aria-label="Camera view">
+        <button data-view="follow" aria-pressed="true">Trail</button>
+        <button data-view="close" aria-pressed="false">The clip</button>
+        <button data-view="rear" aria-pressed="false">What it sees</button>
+      </div>
+      <p id="mirror" class="mirror" hidden>Looking back, so left and right swap.</p>
+      <div class="wrist" id="wrist" data-level="none">
+        <div class="motor" id="motor-l"><span>Left</span></div>
+        <div class="face">
+          <div class="status"><i id="light"></i><span id="status">Working</span></div>
+          <svg id="arrow" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 6v34M10 26l14 14 14-14" /></svg>
+          <strong id="message">Listening</strong>
+          <span id="detail">Nothing to report</span>
+        </div>
+        <div class="motor" id="motor-r"><span>Right</span></div>
+      </div>
+      <p id="says" class="unseen" aria-live="assertive"></p>
+      <figure class="live" id="live">
+        <div class="screen">
+          <div class="frame">
+            <div id="live-video"></div>
+            <canvas id="live-frozen" hidden></canvas>
+            <div id="live-boxes" aria-hidden="true"></div>
+          </div>
+        </div>
+        <figcaption>Real video, real AI <span>The 3D scene only acts it out. Distances are rough.</span></figcaption>
+      </figure>
+    </section>
+    <section class="deck">
+      <div class="picker" id="picker">
+        <div class="group" role="group" aria-label="Real video, real AI">
+          <h2>Real video, real AI</h2>
+          <button data-source="macaque" aria-pressed="false">Monkey clip</button>
+          <button data-source="file" aria-pressed="false">Your own video</button>
+          <button data-source="webcam" aria-pressed="false">Webcam</button>
+          <button id="live-stop" hidden>Stop</button>
+          <input id="live-file" type="file" accept="video/*" hidden />
+          <div class="result">
+            <span id="live-says" aria-live="polite">Video and sound stay on this device.</span>
+            <span id="live-pace"></span>
+            <progress id="live-progress" max="1" value="0" aria-label="Loading the AI" hidden></progress>
+          </div>
+          <div class="keep" id="keep" hidden>
+            <button id="keep-all"></button>
+            <span id="keep-says" aria-live="polite" tabindex="-1"></span>
+            <progress id="keep-progress" max="1" value="0" aria-label="Saving" hidden></progress>
+          </div>
+        </div>
+      </div>
+      <div class="readout">
+        <dl id="steps">
+          <div data-step="sense"><dt>Sense</dt><dd></dd></div>
+          <div data-step="decide"><dt>Decide</dt><dd></dd></div>
+          <div data-step="act"><dt>Act</dt><dd></dd></div>
+        </dl>
+        <div class="versus" id="versus">
+          <h2>What simple alarms would do</h2>
+          <p><span>Loudness alarm</span><b id="loud"></b></p>
+          <p><span>Motion alarm</span><b id="motion"></b></p>
+        </div>
+      </div>
+      <div class="group ways" role="group" aria-labelledby="ways-title">
+        <h2 id="ways-title">How the hiker is told</h2>
+        <button role="switch" data-way="voice" aria-checked="true">Voice <span aria-hidden="true">on</span></button>
+        <button role="switch" data-way="vibration" aria-checked="true">Vibration <span aria-hidden="true">on</span></button>
+        <button role="switch" data-way="screen" aria-checked="true">Screen <span aria-hidden="true">on</span></button>
+        <p class="result" id="ways-note" aria-live="polite"></p>
+      </div>
+      <p class="credit">The AI that finds people and animals: <a href="https://github.com/microsoft/MegaDetector">MegaDetector V6</a> by Microsoft AI for Good Lab, MIT licence. The AI that hears sounds: <a href="https://github.com/tensorflow/models/tree/master/research/audioset/yamnet">YAMNet</a> by Google, Apache 2.0 licence. Monkey clip: <a href="https://commons.wikimedia.org/wiki/File:Crab_eating_macaque_walking.webm">Bruce Cowan</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p>
+    </section>
+  </main>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
