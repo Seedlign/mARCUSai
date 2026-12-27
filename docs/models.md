@@ -70,7 +70,7 @@ Most missing cut-outs are photos where the finder saw no animal (1,118). We also
 - **What it learned:** the first layers only see edges and colours, so we left them as they were. The rest learned from our cut-outs.
 - **Closer to a trail:** each time it saw a photo, we changed it a little: another crop, mirrored, darker or lighter, sometimes blurred or grey.
 - **Small groups count as much as big ones:** a mistake in a small group weighed more.
-- **The time:** 14 rounds took about 50 minutes on a laptop without a graphics card for AI.
+- **The time:** 14 rounds took about 50 minutes on a laptop's processor. Its graphics card, an RTX 3050, was not used.
 
 After each round we counted how often the highest score was right on `choose`, with every group counting the same. It went from 72.2% after the first round to 85.3% after the last.
 
