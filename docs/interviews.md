@@ -2,7 +2,7 @@
 
 What we ask, how we write it down, and what we change because of it (#9). We need 3 to 5 hikers, and at least one person with a visual or hearing impairment.
 
-**Status:** questions drafted by Romeo-04 on 27 December 2026. Ric leads this. **Nobody has been asked yet.** Romeo-04 proposes to ask people around 4 and 5 January 2027. Ric still has to agree.
+**Status:** questions drafted by Romeo-04 on 27 December 2026. Ric leads this. **Nobody has been asked yet.** Romeo-04 proposes to invite people now and hold the talks around 4 and 5 January 2027. That is after our own finish date for documents, 4 January, so the summary uses the buffer days. Ric still has to agree.
 
 ## Before you start
 
@@ -52,7 +52,9 @@ Let them use it their own way: with a screen reader, without sound, or on a phon
 
 This repo is public. **No names, contact details, photos, schools, workplaces or exact places.** With so few people, small details can give someone away, so keep the lines general. Don't put a visual or hearing impairment in a line. Only write the total below.
 
-Keep your own notes off the repo. Delete them, and any chat messages with answers, after 9 January.
+**Put no answers on GitHub before 8 January,** not on a branch and not in a ticket. People can withdraw until 7 January, and GitHub keeps old versions. The summary goes online on 8 January, one day before the challenge deadline.
+
+Keep your own notes off the repo. Delete them, and any chat messages with answers, on 10 January.
 
 People asked: … · With a visual or hearing impairment: …
 
@@ -66,7 +68,7 @@ Use their own words only if they agreed to be quoted.
 
 ## What we keep, change or drop
 
-Fill this in after the last talk. Each line needs a hiker's answer behind it. We add no new features after 1 January, so an answer from after that can change our words, or what we would build next.
+Fill this in after the last talk. Each line needs a hiker's answer behind it. We add no new features after 1 January, so an answer from after that can change our words, make us fix or drop something, or shape what we would build next.
 
 | Keep, change or drop | What | Because (which hiker) |
 |---|---|---|
