@@ -71,7 +71,7 @@ flowchart LR
 
 | Step | Command | What it does |
 |---|---|---|
-| 1 | `npm run trials -- vision <folder>` | Makes the folder for the run without sound, next to the first one: the clips again, the silence and the shorter plan. It refuses a `?` left under `expected`. Clips must be shorter than 5 minutes |
+| 1 | `npm run trials -- vision <folder>` | Makes the folder for the run without sound, next to the first one: the clips again, the silence and the shorter plan. It refuses a `?` left under `expected`, and words that the test plan doesn't use. Do this before you commit the plan. Clips must be shorter than 5 minutes |
 | 2 | `npm run trials -- sheets <results.csv>` | Makes two empty sheets, `a` and `b`, one for each person. Where nothing happened, the score is already there. Notes of the trial runner come along |
 | 3 | `npm run trials -- compare <scores-a.csv> <scores-b.csv>` | Makes one agreed sheet, and lists where the two differ. A sheet with a slip goes back first. Cells that differ show both answers until a third person puts in the right one |
 | 4 | `npm run trials -- count <trials.csv> <agreed.csv> [<agreed.csv of the run without sound>]` | Checks that every trial of the plan is there, unchanged. Then writes `results.md`: each part, the targets, every mistake, and the three versions. Add what we didn't test by hand |
@@ -92,6 +92,11 @@ What counts as right is in the [test plan](test-plan/README.md#what-counts-as-ri
 | `why` | For a mistake: what probably caused it, in a few words |
 
 Steps 3 and 4 refuse a score that goes against the plan's table, both ways: a gentle alert that counts as a strong one, or a right alert that counts as wrong. **They can't see the clip.** So a person must still judge the false alarms, an alarm that was already ringing, the names in clips without an expected animal, and if the right one was noticed in 28 to 30, 63 and 64.
+
+Two things it takes for granted:
+
+- In an animal clip and in a quiet one, no other animal is in the picture. So any other name is wrong. Leave out a clip that shows a second kind of animal.
+- "Exactly once" for a new person also means no "New people behind".
 
 ## Why the comparison is fair
 

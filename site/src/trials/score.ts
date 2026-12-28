@@ -15,6 +15,10 @@ export const SILENCE = 'silence.wav'
 const AI = 'our AI', ALARMS = 'simple alarms'
 const DID_NOT_RUN = 'Did not run', RAN_AGAIN = 'Did not run the first time, so it ran again'
 
+/** The animals a plan can expect. "animal" is one that our model has no name for. */
+const ANIMALS = ['bear', 'big cat', 'wild pig', 'monkey', 'wolf or dog', 'deer', 'cattle', 'elephant', 'large lizard', 'animal']
+const OTHERS = ['nothing', 'call', 'person', 'second person', 'group', 'something nearby']
+
 /** What the trial runner saved, then what a person fills in. */
 const GIVEN = ['trial', 'clip', 'sound', 'starts', 'expected', 'tested', 'happened', 'ms_per_look', 'note'] as const
 const JUDGED = ['right', 'right_alert_at', 'false_alarms', 'wrong_names', 'already_ringing'] as const
@@ -26,6 +30,8 @@ const idOf = (l: { trial: string; tested: string }) => `Trial ${l.trial}, ${l.te
 export function visionPlan(trials: Trial[]): Trial[] {
   const open = trials.find((t) => t.expected.includes('?'))
   if (open) throw new PlanError(`Trial ${open.trial}: there is still a "?" under "expected".`)
+  const odd = trials.find((t) => !readExpected(t.expected))
+  if (odd) throw new PlanError(`Trial ${odd.trial}: "expected" is not in the words of the test plan.`)
   const plan = trials.filter((t) => t.clip).map((t) => ({ ...t, sound: SILENCE }))
   if (!plan.length) throw new PlanError('The plan has no trial with a clip.')
   return plan
@@ -73,6 +79,7 @@ const plain = (cell: string) => (/^\d+(\.\d+)?$/.test(cell) ? String(Number(cell
 const readSheet = (text: string): Line[] => readTable(text, [...GIVEN, ...JUDGED, 'why']).map((l) => {
   for (const c of GIVEN) l[c] = plain(l[c])
   for (const c of JUDGED) l[c] = plain(l[c].toLowerCase())
+  if (l.already_ringing === 'no') l.already_ringing = ''
   return l
 })
 
@@ -106,9 +113,9 @@ export function agree(a: string, b: string): { sheet: Line[]; differ: string[] }
 
 /** What the plan expects, read from its own words: "strong wild pig; seen from 1.5". */
 function readExpected(words: string) {
-  const [, level, what, seen] = /^(?:one )?(strong|gentle) ([a-z ]+)(?:; seen from (\d+(?:\.\d+)?))?$/.exec(words) ?? (words === 'nothing' ? ['', '', 'nothing'] : [])
-  if (what === undefined) return null
-  return { level, what, seen: seen === undefined ? null : Number(seen), animal: !['nothing', 'call', 'person', 'second person', 'group', 'something nearby'].includes(what) }
+  const [, level, what = '', seen] = /^(?:one )?(strong|gentle) ([a-z ]+)(?:; seen from (\d+(?:\.\d+)?))?$/.exec(words) ?? (words === 'nothing' ? ['', '', 'nothing'] : [])
+  if (!OTHERS.includes(what) && !ANIMALS.includes(what)) return null
+  return { level, what, seen: seen === undefined ? null : Number(seen), animal: ANIMALS.includes(what) }
 }
 type Alert = ReturnType<typeof fromWords>[number]
 const isAnimal = ({ message }: Alert) => message.endsWith(' behind') && !/^New (person|people) /.test(message)
@@ -184,19 +191,20 @@ function readScore(l: Line): Score {
   if (quiet && right !== !alerts.length) throw wrong('nothing was expected, so it is right only when nothing happened')
 
   /** A whole number that a person counted. */
-  const counted = (column: 'false_alarms' | 'wrong_names', most: number) => {
+  const counted = (column: 'false_alarms' | 'wrong_names', least: number, most: number) => {
     const n = Number(l[column] || NaN)
-    if (!Number.isInteger(n) || n < 0 || n > most) throw wrong(`"${column}" must be a whole number from 0 to ${most}`)
+    if (!Number.isInteger(n) || n < least || n > most) throw wrong(`"${column}" must be a whole number from ${least} to ${most}`)
     return n
   }
 
   const animals = l.tested === AI ? alerts.filter(isAnimal) : []
   const names = [...new Set(animals.map((a) => a.message.toLowerCase()))].filter((m) => m !== 'animal behind')
   if (!names.length && l.wrong_names) throw wrong('"wrong_names" must be empty, because our AI gave no name')
-  const wrongNames = names.length ? counted('wrong_names', names.length) : 0
+  const wrongNames = names.length ? counted('wrong_names', 0, names.length) : 0
   // The plan already says which animal it is, or that there is none.
-  const notThis = names.filter((m) => m !== `${expected.what} behind`).length
-  if (names.length && (expected.animal || quiet) && wrongNames !== notThis) throw wrong(`"wrong_names" must be ${notThis}`)
+  const known = expected.animal || quiet, isThis = (message: string) => message === `${expected.what} behind`
+  const notThis = names.filter((m) => !isThis(m)).length
+  if (names.length && known && wrongNames !== notThis) throw wrong(`"wrong_names" must be ${notThis}`)
 
   const from = expected.seen ?? starts - EARLY, to = starts + LATE
   // A computer makes 2.3 + 5 a little less than 7.3, so leave room for that.
@@ -214,9 +222,12 @@ function readScore(l: Line): Score {
     if (l.right_alert_at) throw wrong('"right_alert_at" must be empty without a right alert')
     if (byWords && good.length && !wrongNames) throw wrong(`by the plan it is right, with the alert at ${good[0].at} s`)
   }
-  const falseAlarms = counted('false_alarms', alerts.length - (byWords ? good.length : Number(right)))
+  // A wrong name is the wrong kind, and one person gets one notice. Those are always false alarms.
+  const misnamed = known ? animals.filter((a) => names.includes(a.message.toLowerCase()) && !isThis(a.message.toLowerCase())).length : wrongNames
+  const again = expected.what === 'person' ? Math.max(0, alerts.filter((a) => /^New (person|people) /.test(a.message)).length - 1) : 0
+  const falseAlarms = counted('false_alarms', misnamed + again, alerts.length - (byWords ? good.length : Number(right)))
 
-  if (!['', 'no', 'yes'].includes(l.already_ringing)) throw wrong('"already_ringing" must be yes or empty')
+  if (!['', 'yes'].includes(l.already_ringing)) throw wrong('"already_ringing" must be yes or empty')
   const ringing = l.already_ringing === 'yes'
   if (ringing && (right || quiet)) throw wrong('"already_ringing" is only for a trial that is not right and expects something')
   if (ringing && !alerts.some((a) => a.at < starts)) throw wrong(`"already_ringing" needs an alert before ${starts} s`)
@@ -303,6 +314,7 @@ export function count(plan: Trial[], main: Score[], vision?: Score[]): string {
     ...(look === null ? [] : [`Our AI usually needed ${Math.round(look)} ms for one picture. That is not in the response time.`]),
     'Left and right were not scored.',
     ...notesOf(ai),
+    ...notesOf(vision ?? []).filter((n) => n.startsWith(RAN_AGAIN)).map((n) => `Run without sound: ${n}`),
   ]
 
   const mistakes = ai.filter((s) => !s.right || s.falseAlarms)

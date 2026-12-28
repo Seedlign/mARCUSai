@@ -40,6 +40,16 @@ test('a "?" that is left under expected is refused, with its trial', () => {
   assert.throws(() => visionPlan(readPlan(thePlan.replaceAll(',?,', ',3,'), anyFile)), /Trial 1.*"\?"/)
 })
 
+test('a slip in the words of the plan shows before the run, not after it', () => {
+  for (const expected of ['strong bear; seen from 1,5', 'strong bear; seen from 1.5 s', 'Strong bear', 'strong beer', 'gentle second persom', 'quiet'])
+    assert.throws(() => visionPlan([{ ...planned[0], expected }]), /Trial 1: "expected"/, expected)
+})
+
+test('knows the animals that our model can name', () => {
+  const { groups } = JSON.parse(readFileSync(new URL('../vision/model/namer.json', import.meta.url), 'utf8')) as { groups: string[] }
+  for (const g of groups.filter((g) => g !== 'bird' && g !== 'other animal')) assert.equal(visionPlan([{ ...planned[0], expected: `gentle ${g}` }]).length, 1, g)
+})
+
 test('the silence is a sound file of the right length with nothing in it', () => {
   const file = silence(2), text = (from: number) => String.fromCharCode(...file.slice(from, from + 4)), view = new DataView(file.buffer)
   assert.deepEqual([text(0), text(8), text(36)], ['RIFF', 'WAVE', 'data'])
@@ -160,7 +170,7 @@ test('what counts as right follows the table of the plan', () => {
   for (const [expected, happened] of wrong) for (const n of ['', 0, 1]) assert.ok(!takes(expected, happened, { wrong_names: n }), `${expected}: ${happened}`)
   // A wrong name, also when the right one follows.
   for (const n of [0, 1]) assert.ok(!takes('strong bear', told('2.6 strong Monkey behind', '4 strong Bear behind'), { wrong_names: n }))
-  assert.ok(takes('strong bear', told('2.6 strong Monkey behind', '4 strong Bear behind'), { right: 'no', right_alert_at: '', wrong_names: 1 }))
+  assert.ok(takes('strong bear', told('2.6 strong Monkey behind', '4 strong Bear behind'), { right: 'no', right_alert_at: '', wrong_names: 1, false_alarms: 1 }))
 })
 
 test('the simple alarms are scored more kindly, and a right one can not be called wrong', () => {
@@ -176,7 +186,23 @@ test('the simple alarms are scored more kindly, and a right one can not be calle
 
 test('only a person can say if the second notice was for the second person, or if the hidden animal was that one', () => {
   for (const [expected, happened, wrong_names] of [['gentle second person', told('4 gentle New person behind'), ''], ['gentle something nearby', told('4 gentle Bear behind'), 1], ['gentle group', told('4 gentle New person behind'), '']] as const)
-    assert.equal(readScores(scored({ expected, happened, wrong_names, right: 'no', right_alert_at: '' }))[0].right, false)
+    assert.equal(readScores(scored({ expected, happened, wrong_names, false_alarms: wrong_names || 0, right: 'no', right_alert_at: '' }))[0].right, false)
+})
+
+test('a wrong name and a second notice for the same person are always false alarms', () => {
+  const quiet = { expected: 'nothing', right: 'no', right_alert_at: '', happened: told('2 gentle Monkey behind', '15 gentle Monkey behind'), wrong_names: 1 }
+  assert.throws(() => readScores(scored({ ...quiet, false_alarms: 1 })), /"false_alarms".*from 2 to 2/)
+  assert.equal(readScores(scored({ ...quiet, false_alarms: 2 }))[0].falseAlarms, 2)
+  const call = { trial: 31, expected: 'strong call', happened: told('1 gentle Monkey behind', '4 strong Call for help'), right: 'no', right_alert_at: '', wrong_names: 1 }
+  assert.throws(() => readScores(scored({ ...call, false_alarms: 0 })), /"false_alarms".*from 1 to 1/)
+  assert.throws(() => readScores(scored({ ...call, right: 'yes', right_alert_at: 4, false_alarms: 1 })), /a wrong name makes the trial wrong/)
+  const twice = { trial: 25, expected: 'one gentle person', happened: told('4 gentle New person behind', '20 gentle New person behind'), right: 'no', right_alert_at: '', wrong_names: '' }
+  assert.throws(() => readScores(scored({ ...twice, false_alarms: 0 })), /"false_alarms".*from 1 to 2/)
+  assert.equal(readScores(scored({ ...twice, false_alarms: 1 }))[0].falseAlarms, 1)
+})
+
+test('"no" and empty are the same under already_ringing', () => {
+  assert.deepEqual(agree(scored({ already_ringing: 'no' }), scored({})).differ, [])
 })
 
 test('says every mistake in a sheet at once', () => {
@@ -363,7 +389,7 @@ test('a line that is lost or changed is not the same as a trial that was taken o
 })
 
 test('an alert in a quiet trial that nobody calls false is still said', () => {
-  const report = count(planned, read(mainRun().map((l) => (l.trial === '45' ? { ...l, false_alarms: '0' } : l))))
+  const report = count(planned, read(mainRun().map((l) => (l.trial === '45' ? { ...l, happened: '2 s gentle, left: Animal behind. Left, far', false_alarms: '0', wrong_names: '' } : l))))
   assert.match(report, /Quiet trials with an alert that was for something real, so not counted as false: our AI 1, simple alarms 1/)
   assert.doesNotMatch(count(planned, read(mainRun())), /something real/)
 })
@@ -383,6 +409,11 @@ test('notes of the runner, such as a trial that ran again, are in the report', (
   const report = count(planned, read(noted))
   assert.match(report, /- It can't name animals yet: all 68 trials/)
   assert.match(report, /- Did not run the first time, so it ran again: 3\n/)
+})
+
+test('a trial that ran again in the run without sound is said too', () => {
+  const again = visionRun().map((l) => (l.trial === '9' ? { ...l, note: 'Did not run the first time, so it ran again' } : l))
+  assert.match(count(planned, read(mainRun()), read(again)), /Did not run the first time, so it ran again: 9\n/)
 })
 
 test('a line break in a cause does not break the table', () => {
