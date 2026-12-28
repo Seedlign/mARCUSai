@@ -58,6 +58,41 @@ It doesn't say who was right. The [test plan](test-plan/README.md) decides that.
 - **An alert that is already going isn't given again** (`docs/rules.md`). So a simple alarm that rings all the time can have no time after `starts`.
 - **One bad clip doesn't stop the run.** If the AI itself stops, the page opens it again for the next trial.
 
+## Scoring and counting
+
+People decide what is right. These commands only do the copying and the adding up, so two people can't count differently. Run them in `site/`. They never write over a file.
+
+```mermaid
+flowchart LR
+  R[Saved table] -->|sheets| A[Sheet a] & B[Sheet b]
+  A & B -->|compare| C[Agreed sheet]
+  C -->|a third person decides the rest, then count| D[results.md]
+```
+
+| Step | Command | What it does |
+|---|---|---|
+| 1 | `npm run trials -- vision <folder>` | Makes the folder for the run without sound, next to the first one: the clips again, the silence and the shorter plan. It refuses a `?` left under `expected`. Clips must be shorter than 5 minutes |
+| 2 | `npm run trials -- sheets <results.csv>` | Makes two empty sheets, `a` and `b`, one for each person. Where nothing happened, the score is already there |
+| 3 | `npm run trials -- compare <scores-a.csv> <scores-b.csv>` | Makes one agreed sheet, and lists where the two differ. Those cells show both answers until a third person puts in the right one |
+| 4 | `npm run trials -- count <agreed.csv> [<agreed.csv of the run without sound>]` | Writes `results.md` with everything the test plan asks for: each part, the targets, every mistake, and the three versions |
+
+**Trials that did not run:** run a plan with only those lines, then give both tables to step 2, the first one first. The second table can only fill in what did not run. It can't replace a result.
+
+### What to write in a sheet
+
+What counts as right is in the [test plan](test-plan/README.md#what-counts-as-right). A spreadsheet can open the sheet. Save it as CSV again.
+
+| Column | Write |
+|---|---|
+| `right` | `yes` or `no` |
+| `right_alert_at` | The second of the right alert, copied from `happened`. Empty when it's not right, or when nothing was expected |
+| `false_alarms` | How many of the alerts were false alarms, `0` if none |
+| `name` | Only for our AI, when it told about an animal. `right` or `wrong` if it gave a name, `animal` if it didn't |
+| `already_ringing` | `yes` when it's not right because an alarm was already going when the thing started. Else empty |
+| `why` | For a mistake: what probably caused it, in a few words |
+
+Step 4 refuses a score that goes against the plan, such as a right alert that came too late or a wrong name that counts as right. It can't see the clip, so it can't notice every mistake.
+
 ## Why the comparison is fair
 
 - Both get the same pictures and the same sound, 5 times a second. That is about what the live site manages on a laptop.
