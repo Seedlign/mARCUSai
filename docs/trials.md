@@ -58,6 +58,46 @@ It doesn't say who was right. The [test plan](test-plan/README.md) decides that.
 - **An alert that is already going isn't given again** (`docs/rules.md`). So a simple alarm that rings all the time can have no time after `starts`.
 - **One bad clip doesn't stop the run.** If the AI itself stops, the page opens it again for the next trial.
 
+## Scoring and counting
+
+People decide what is right. These commands only do the copying and the adding up, so two people can't count differently. Run them in `site/`. They never write over a file.
+
+```mermaid
+flowchart LR
+  R[Saved table] -->|sheets| A[Sheet a] & B[Sheet b]
+  A & B -->|compare| C[Agreed sheet]
+  C -->|a third person decides the rest, then count| D[results.md]
+```
+
+| Step | Command | What it does |
+|---|---|---|
+| 1 | `npm run trials -- vision <folder>` | Makes the folder for the run without sound, next to the first one: the clips again, the silence and the shorter plan. It refuses a `?` left under `expected`, and words that the test plan doesn't use. Do this before you commit the plan. Clips must be shorter than 5 minutes |
+| 2 | `npm run trials -- sheets <results.csv>` | Makes two empty sheets, `a` and `b`, one for each person. Where nothing happened, the score is already there. Notes of the trial runner come along |
+| 3 | `npm run trials -- compare <scores-a.csv> <scores-b.csv>` | Makes one agreed sheet, and lists where the two differ. A sheet with a slip goes back first. Cells that differ show both answers until a third person puts in the right one |
+| 4 | `npm run trials -- count <trials.csv> <agreed.csv> [<agreed.csv of the run without sound>]` | Checks that every trial of the plan is there, unchanged. Then writes `results.md`: each part, the targets, every mistake, and the three versions. Add what we didn't test by hand |
+
+**Trials that did not run:** run a plan with only those lines, then give both tables to step 2, the first one first. The second table can only fill in what did not run. It can't replace a result. The results say which trials ran again.
+
+### What to write in a sheet
+
+What counts as right is in the [test plan](test-plan/README.md#what-counts-as-right). A spreadsheet can open the sheet. Save it as CSV again.
+
+| Column | Write |
+|---|---|
+| `right` | `yes` or `no` |
+| `right_alert_at` | The second of the right alert, copied from `happened`. The first one, if there are more. Empty when it's not right, or when nothing was expected |
+| `false_alarms` | How many of the alerts were false alarms, `0` if none |
+| `wrong_names` | Only when our AI gave an animal a name: how many different names were wrong, `0` if none. Else empty |
+| `already_ringing` | `yes` when it's not right because an alarm was already going when the thing started. Else empty |
+| `why` | For a mistake: what probably caused it, in a few words |
+
+Steps 3 and 4 refuse a score that goes against the plan's table, both ways: a gentle alert that counts as a strong one, or a right alert that counts as wrong. **They can't see the clip.** So a person must still judge the false alarms, an alarm that was already ringing, the names in clips without an expected animal, and if the right one was noticed in 28 to 30, 63 and 64.
+
+Two things it takes for granted:
+
+- In an animal clip and in a quiet one, no other animal is in the picture. So any other name is wrong. Leave out a clip that shows a second kind of animal.
+- "Exactly once" for a new person also means no "New people behind".
+
 ## Why the comparison is fair
 
 - Both get the same pictures and the same sound, 5 times a second. That is about what the live site manages on a laptop.

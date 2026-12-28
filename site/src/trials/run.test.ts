@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Seen } from '../rules/rules.ts'
-import { decideAll, inWords, waited } from './run.ts'
+import { decideAll, fromWords, inWords, waited } from './run.ts'
 
 const bear: Seen = { kind: 'animal', sure: 0.9, side: -1, near: false, name: 'bear' }
 const step = (at: number, seen: Seen[] = []) => ({ at, seen, heard: [] })
@@ -21,6 +21,13 @@ test('writes what the hiker got, or that they got nothing', () => {
   assert.equal(inWords(decideAll([step(0), step(200, [bear]), step(400, [bear]), step(800, [{ ...bear, side: 0, near: true }])])),
     '0.4 s gentle, left: Bear behind. Left, far | 0.8 s strong, both sides: Bear behind. Close')
   assert.equal(inWords([]), 'Nothing')
+})
+
+test('what was written can be read back', () => {
+  const given = decideAll([step(0), step(200, [bear]), step(400, [bear]), step(800, [{ ...bear, side: 0, near: true }]), { at: 4000, seen: null, heard: [{ kind: 'call', sure: 0.9 }] } as never])
+  assert.ok(given.length >= 3)
+  assert.deepEqual(fromWords(inWords(given)), given.map((g) => ({ at: g.at / 1000, level: g.alert.level, message: g.alert.message })))
+  assert.deepEqual(fromWords('Nothing'), [])
 })
 
 test('the wait is from when the thing starts to the first alert after that', () => {
