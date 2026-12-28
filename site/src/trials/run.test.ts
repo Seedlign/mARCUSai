@@ -26,7 +26,7 @@ test('writes what the hiker got, or that they got nothing', () => {
 test('what was written can be read back', () => {
   const given = decideAll([step(0), step(200, [bear]), step(400, [bear]), step(800, [{ ...bear, side: 0, near: true }]), { at: 4000, seen: null, heard: [{ kind: 'call', sure: 0.9 }] } as never])
   assert.ok(given.length >= 3)
-  assert.deepEqual(fromWords(inWords(given)), given.map((g) => ({ at: g.at / 1000, message: g.alert.message })))
+  assert.deepEqual(fromWords(inWords(given)), given.map((g) => ({ at: g.at / 1000, level: g.alert.level, message: g.alert.message })))
   assert.deepEqual(fromWords('Nothing'), [])
 })
 

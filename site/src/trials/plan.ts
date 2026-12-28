@@ -63,6 +63,8 @@ export function readTable<C extends string>(text: string, needed: readonly C[]):
   const [head, ...lines] = toLines(text, 'the table')
   const missing = needed.find((c) => !head.includes(c))
   if (missing) throw new PlanError(`The table has no column called "${missing}".`)
+  const long = lines.findIndex((cells) => cells.slice(head.length).some(Boolean))
+  if (long >= 0) throw new PlanError(`Line ${long + 2} of the table: it has more cells than there are columns. Put quotes around text with a comma.`)
   const places = needed.map((c) => [c, head.indexOf(c)] as const)
   return lines.filter((cells) => cells.some(Boolean))
     .map((cells) => Object.fromEntries(places.map(([c, i]) => [c, cells[i] ?? ''])) as Record<C, string>)

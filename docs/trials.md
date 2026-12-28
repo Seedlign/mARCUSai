@@ -72,11 +72,11 @@ flowchart LR
 | Step | Command | What it does |
 |---|---|---|
 | 1 | `npm run trials -- vision <folder>` | Makes the folder for the run without sound, next to the first one: the clips again, the silence and the shorter plan. It refuses a `?` left under `expected`. Clips must be shorter than 5 minutes |
-| 2 | `npm run trials -- sheets <results.csv>` | Makes two empty sheets, `a` and `b`, one for each person. Where nothing happened, the score is already there |
-| 3 | `npm run trials -- compare <scores-a.csv> <scores-b.csv>` | Makes one agreed sheet, and lists where the two differ. Those cells show both answers until a third person puts in the right one |
-| 4 | `npm run trials -- count <agreed.csv> [<agreed.csv of the run without sound>]` | Writes `results.md` with everything the test plan asks for: each part, the targets, every mistake, and the three versions |
+| 2 | `npm run trials -- sheets <results.csv>` | Makes two empty sheets, `a` and `b`, one for each person. Where nothing happened, the score is already there. Notes of the trial runner come along |
+| 3 | `npm run trials -- compare <scores-a.csv> <scores-b.csv>` | Makes one agreed sheet, and lists where the two differ. A sheet with a slip goes back first. Cells that differ show both answers until a third person puts in the right one |
+| 4 | `npm run trials -- count <trials.csv> <agreed.csv> [<agreed.csv of the run without sound>]` | Checks that every trial of the plan is there, unchanged. Then writes `results.md`: each part, the targets, every mistake, and the three versions. Add what we didn't test by hand |
 
-**Trials that did not run:** run a plan with only those lines, then give both tables to step 2, the first one first. The second table can only fill in what did not run. It can't replace a result.
+**Trials that did not run:** run a plan with only those lines, then give both tables to step 2, the first one first. The second table can only fill in what did not run. It can't replace a result. The results say which trials ran again.
 
 ### What to write in a sheet
 
@@ -85,13 +85,13 @@ What counts as right is in the [test plan](test-plan/README.md#what-counts-as-ri
 | Column | Write |
 |---|---|
 | `right` | `yes` or `no` |
-| `right_alert_at` | The second of the right alert, copied from `happened`. Empty when it's not right, or when nothing was expected |
+| `right_alert_at` | The second of the right alert, copied from `happened`. The first one, if there are more. Empty when it's not right, or when nothing was expected |
 | `false_alarms` | How many of the alerts were false alarms, `0` if none |
-| `name` | Only for our AI, when it told about an animal. `right` or `wrong` if it gave a name, `animal` if it didn't |
+| `wrong_names` | Only when our AI gave an animal a name: how many different names were wrong, `0` if none. Else empty |
 | `already_ringing` | `yes` when it's not right because an alarm was already going when the thing started. Else empty |
 | `why` | For a mistake: what probably caused it, in a few words |
 
-Step 4 refuses a score that goes against the plan, such as a right alert that came too late or a wrong name that counts as right. It can't see the clip, so it can't notice every mistake.
+Steps 3 and 4 refuse a score that goes against the plan's table, both ways: a gentle alert that counts as a strong one, or a right alert that counts as wrong. **They can't see the clip.** So a person must still judge the false alarms, an alarm that was already ringing, the names in clips without an expected animal, and if the right one was noticed in 28 to 30, 63 and 64.
 
 ## Why the comparison is fair
 

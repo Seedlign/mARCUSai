@@ -8,13 +8,21 @@ import { SILENCE, agree, count, readScores, silence, toSheet, visionPlan, type L
 const HOW = `npm run trials -- vision <folder with trials.csv>
 npm run trials -- sheets <results.csv> [<results of trials that did not run>]
 npm run trials -- compare <scores-a.csv> <scores-b.csv>
-npm run trials -- count <scores-agreed.csv> [<scores-agreed.csv of the run without sound>]`
+npm run trials -- count <trials.csv> <scores-agreed.csv> [<scores-agreed.csv of the run without sound>]`
 
 const PLAN = 'trials.csv'
 /** Longer than any clip we use. */
 const SILENT_SECONDS = 300
 
-const read = (path: string) => readFileSync(path, 'utf8')
+/** Excel can also save in the old Windows letters. Read as UTF-8, an ñ would be lost. */
+function read(path: string): string {
+  const bytes = readFileSync(path)
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes)
+  } catch {
+    return new TextDecoder('windows-1252').decode(bytes)
+  }
+}
 function save(path: string, what: string | Uint8Array) {
   writeFileSync(path, what, { flag: 'wx' })
   console.log(`Saved ${path}`)
@@ -48,12 +56,13 @@ function compare(a: string, b: string) {
   console.log(differ.length ? `They differ in ${differ.length} of ${sheet.length} lines. A third person decides these in the new sheet:\n${differ.join('\n')}` : 'They agree on every line.')
 }
 
-function counted(main: string, second?: string) {
-  save(join(dirname(main), 'results.md'), count(readScores(read(main)), second ? readScores(read(second)) : undefined))
+function counted(planned: string, main: string, second?: string) {
+  const plan = readPlan(read(planned), { has: () => true })
+  save(join(dirname(main), 'results.md'), count(plan, readScores(read(main)), second ? readScores(read(second)) : undefined))
 }
 
 const [what, ...paths] = process.argv.slice(2)
-const doIt = { vision: [vision, 1, 1], sheets: [sheets, 1, 9], compare: [compare, 2, 2], count: [counted, 1, 2] }[what] as [(...p: string[]) => void, number, number] | undefined
+const doIt = { vision: [vision, 1, 1], sheets: [sheets, 1, 9], compare: [compare, 2, 2], count: [counted, 2, 3] }[what] as [(...p: string[]) => void, number, number] | undefined
 try {
   if (!doIt || paths.length < doIt[1] || paths.length > doIt[2]) throw new PlanError(`Use one of these:\n${HOW}`)
   doIt[0](...paths)
