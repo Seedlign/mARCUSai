@@ -100,10 +100,10 @@ no. There's no login, server, database, payment or secret. Camera, microphone an
 | 1 | Alert rules, with tests, plus the simple loudness and motion alarms | nothing | | Ric | 24 Dec |
 | 2 | Finder runs on trail clips and webcam | L0 | UI | Romeo-04 | 27 Dec |
 | 3 | Collect photos, then train and export the animal namer | nothing | | acmrsu | 28 Dec |
-| 4 | The 3D hiker reacts to live results | L0, L1 | UI | Emyol (invite pending) | 28 Dec |
+| 4 | The 3D hiker reacts to live results | L0, L1 | UI | Emyol | 28 Dec |
 | 5 | Namer in the site, "animal" fallback, near and far | L2, L3 | | Romeo-04 | 29 Dec |
 | 6 | Train and export the sound model | nothing | | acmrsu | 30 Dec |
-| 7 | 3D models for the remaining animal groups | L4 | UI | Emyol (invite pending) | 31 Dec |
+| 7 | 3D models for the remaining animal groups | L4 | UI | Emyol | 31 Dec |
 | 8 | Sound in the site, rustle as a clue for the camera | L1, L6 | | Romeo-04 | 31 Dec |
 | 9 | Voice, vibration and screen alerts, failure warnings, works offline | L1, L4 | UI | Ric | 31 Dec |
 | 10 | Remember people, and notice new ones | L2 | | acmrsu | 1 Jan |
@@ -129,6 +129,6 @@ no. There's no login, server, database, payment or secret. Camera, microphone an
 | Ric (Seedlign) | Any area: rules, alerts | Clips, sound recordings, interviews, test plan, process log, handing in |
 | acmrsu | Models: animal namer, sound model, remembering people | Photos, trials |
 | Romeo-04 | Web: the site, running the models in it, trial runner | Design note |
-| Emyol (invite pending) | 3D scene, animals, demo flow | |
+| Emyol | 3D scene, animals, demo flow | |
 
 Each ticket has one lead and usually a helper from another area. Everyone must be able to explain the whole system, and writes their own reflection.
