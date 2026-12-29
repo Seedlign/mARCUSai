@@ -434,12 +434,12 @@ function frameCamera(dt: number) {
   camera.updateMatrixWorld()
   tag.hidden = !found
   tag.toggleAttribute('data-weak', current?.seen === 'Maybe animal')
-  if (found) outline(tag, actors[current!.actor!], current!.seen!)
+  if (found) outline(tag, actors[current!.actor!], current!.seen!, w, h)
   // The nearest one keeps its name where two names would cover each other.
   const taken: Area[] = []
   cast.parts.forEach((p, i) => { tags[i].hidden = !p.on })
   for (const { p, i } of cast.parts.map((p, i) => ({ p, i })).filter(({ p }) => p.on).sort((a, b) => a.p.z - b.p.z)) {
-    const area = outline(tags[i], dress(i).group, nameOf(p.kind, p.group))
+    const area = outline(tags[i], dress(i).group, nameOf(p.kind, p.group), w, h)
     const covered = taken.some((o) => area.l < o.r && o.l < area.r && area.t < o.b && o.t < area.b)
     tags[i].toggleAttribute('data-nameless', covered)
     if (!covered) taken.push(area)
@@ -448,9 +448,8 @@ function frameCamera(dt: number) {
 
 interface Area { l: number; t: number; r: number; b: number }
 
-/** Flat box around something in the scene, like the ones the camera model draws. It follows every point, so it also fits a turned body. Tells where the name is. */
-function outline(el: HTMLElement, thing: THREE.Object3D, name: string): Area {
-  const { clientWidth: w, clientHeight: h } = canvas
+/** Flat box around something in the scene, like the ones the camera model draws. It follows every point, so it also fits a turned body. Tells where the name is. `w` and `h` are the size of the picture: asking the page for it after every box is slow. */
+function outline(el: HTMLElement, thing: THREE.Object3D, name: string, w: number, h: number): Area {
   let l = Infinity, r = -Infinity, t = Infinity, b = -Infinity
   thing.updateMatrixWorld()
   thing.traverse((o) => {
