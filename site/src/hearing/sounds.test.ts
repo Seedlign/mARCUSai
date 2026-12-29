@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { Rules } from '../rules/rules.ts'
@@ -120,4 +121,8 @@ test('a call for help is a strong alert with nobody in view, and rustling alone 
   const alert = new Rules().decide([], withSide(fromReady(ready({ [SCREAM]: 0.8 })), [tone(0.8)]), 0)
   assert.deepEqual([alert?.level, alert?.message, alert?.detail], ['strong', 'Call for help', 'Nearby. Nobody seen yet'])
   assert.equal(new Rules().decide([], fromReady(ready({ [LEAVES]: 0.9 })), 0), null)
+})
+
+test('the settings that come with our own model are ones the site accepts', () => {
+  readSettings(JSON.parse(readFileSync(new URL('./model/listener.json', import.meta.url), 'utf8')))
 })

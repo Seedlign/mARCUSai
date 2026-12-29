@@ -3,7 +3,7 @@ import yamnetUrl from './model/yamnet.onnx?url'
 import { WINDOW, fromOurs, fromReady, readSettings } from './sounds'
 import type { Heard } from '../rules/rules'
 
-// Both are missing until our own model is trained (#13). Then add the two files, and nothing here changes.
+// Our own model. Without these two files YAMNet decides everything.
 const [ourUrl] = Object.values(import.meta.glob<string>('./model/listener.onnx', { eager: true, query: '?url', import: 'default' }))
 const [file] = Object.values(import.meta.glob('./model/listener.json', { eager: true, import: 'default' }))
 
