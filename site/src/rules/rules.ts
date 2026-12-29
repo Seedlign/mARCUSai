@@ -34,6 +34,8 @@ export const isAboutPeople = ({ message }: Alert) => message === NEW_PERSON || m
 /** All in milliseconds. */
 /** How long something still counts after it was last seen or heard. Sounds and pictures don't arrive together. */
 const CLUE_LASTS = 5000
+/** An animal must be there in two looks in a row, at most this far apart. */
+export const LOOKS_APART = 5000
 /** Gone for longer than this, and it counts as new when it comes back. */
 const GONE_AFTER = 10_000
 /** Time to feel and hear one alert before the next. Only a stronger one cuts in. */
@@ -124,12 +126,12 @@ export class Rules {
           this.note('person', 'person', waiting ? { ...notice, message: NEW_PEOPLE, ...(apart && { side: 0, detail: 'On different sides' }) } : notice, now)
         } else if (sure >= SURE && waiting) {
           // With more people in view it can't tell where the new one went.
-          Object.assign(waiting, { at: now, ...(people === 1 && { alert: notice }) })
+          Object.assign(waiting, { at: now, hereAt: now, ...(people === 1 && { alert: notice }) })
         }
       } else if (name === 'bird') continue
       else if (sure >= SURE) {
         // One look can be a mistake, such as a rock. The next one follows quickly.
-        if (now - this.animalAt > CLUE_LASTS || checking) continue
+        if (now - this.animalAt > LOOKS_APART || checking) continue
         const called = name ?? 'animal'
         this.note(called, 'animal', { level: near ? 'strong' : 'gentle', side, message: `${called[0].toUpperCase()}${called.slice(1)} behind`, detail }, now)
       } else if (now - this.rustledAt <= CLUE_LASTS) {

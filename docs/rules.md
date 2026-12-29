@@ -29,8 +29,11 @@ The PRD doesn't answer these. Each one is a named number or a short line in the 
 |---|---|
 | When do we believe it? | From 0.5. Below that, a call is "possible" and an animal gives nothing |
 | Is one look enough? | No. An animal must be there in two looks in a row, at most 5 seconds apart. On a practice clip, one look called a rock an animal. It costs about 0.2 seconds on a laptop, and about half a second while the finder looks again at someone close (`docs/people.md`). It takes longer when several are close, because they take turns |
+| What if a device needs more than 5 seconds for each look? | Then no animal can give an alert. The page says "this device is too slow to warn about animals", in a line that a screen reader reads too. Calls for help still work |
 | It has no name yet? | It waits until our namer has looked at it twice, usually the same two looks. One that moves too fast to follow is told as "Animal behind" at the third look in a row. That can also happen for a bird that flies past, because nothing knows it is a bird yet. If a name comes later, the hiker is told once more, with the name |
 | Far in one look and near in the next? | The newest look decides |
+| A call for help during a look? | It waits until that look is done. On a laptop without a fast graphics chip, one look takes about 2.6 seconds, so the call can come that much later |
+| Nobody has the page in view? | When the tab is hidden, looking and listening both pause, so there are no alerts. A phone with its screen off probably does the same. Nobody has tried that yet (#25) |
 | Does the same alert repeat? | No. Only when it gets stronger, when it comes back after more than 10 seconds, or when an animal was only far for more than 10 seconds and comes close again |
 | A weaker call after a strong one? | It's the end of the same call, so nothing |
 | Two things at once? | Strong before gentle. Then call, animal, failure, person, "something nearby" |

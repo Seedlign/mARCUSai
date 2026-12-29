@@ -1,4 +1,4 @@
-import { SURE, type Heard } from '../rules/rules.ts'
+import { LOOKS_APART, SURE, type Heard } from '../rules/rules.ts'
 import { isWeak, type Sighting } from '../vision/boxes.ts'
 import { nameOf } from '../vision/names.ts'
 import { placeOf, sizeOf } from '../vision/place.ts'
@@ -39,6 +39,13 @@ function sees(list: Sighting[]): string {
   const sure = list.filter((s) => !isWeak(s)).sort((a, b) => a.kind.localeCompare(b.kind) || sizeOf(b.box) - sizeOf(a.box))
   if (sure.length) return [...new Set(sure.map(called))].map((name) => where(sure.filter((s) => called(s) === name))).join('. ')
   return 'Not sure. Maybe an animal' // Only animals can be weak.
+}
+
+/** What it is doing. `recent` is how long each of the last looks took. When all of them were too slow for the rules, no animal can give an alert. */
+export function looking(recent: number[]): string {
+  // The first look is often slow, because the AI still gets ready.
+  const tooSlow = recent.length > 1 && Math.min(...recent) > LOOKS_APART
+  return `Looking at the video${tooSlow ? ', but this device is too slow to warn about animals' : ''}`
 }
 
 export function speed(msPerLook: number): string {

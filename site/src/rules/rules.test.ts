@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Alert } from '../alert.ts'
-import { Rules, type Heard, type Seen } from './rules.ts'
+import { LOOKS_APART, Rules, type Heard, type Seen } from './rules.ts'
 
 const SECOND = 1000
 const animal = (more: Partial<Seen> = {}): Seen => ({ kind: 'animal', sure: 0.9, side: 0, near: false, ...more })
@@ -218,6 +218,28 @@ test('the only notice of a new person is not lost while they are still there', (
   }
   assert.deepEqual(got.map(short), ['strong: Call for help', 'strong: Bear behind', 'strong: Deer behind', 'gentle: New person behind'])
   assert.equal(got.at(-1)?.side, 1, 'where they are now')
+})
+
+test('that notice also waits longer than it takes to forget someone who left', () => {
+  const rules = new Rules()
+  const got: string[] = []
+  for (let t = 0; t <= 20; t++) {
+    // Another animal comes close every 3 seconds, so something else always goes first.
+    const name = ['bear', 'monkey', 'deer', 'cattle', 'elephant'][Math.floor(t / 3)]
+    const alert = rules.decide([person({ met: t ? 'familiar' : 'new' }), ...(name ? [animal({ name, near: true })] : [])], t ? [] : [call()], t * SECOND)
+    if (alert) got.push(alert.message)
+  }
+  assert.deepEqual(got, ['Call for help', 'Bear behind', 'Monkey behind', 'Deer behind', 'Cattle behind', 'Elephant behind', 'New person behind'])
+})
+
+test('two looks may be five seconds apart, and no more', () => {
+  const next = (gap: number) => {
+    const rules = new Rules(), bear = [animal({ name: 'bear', near: true })]
+    rules.decide(bear, [], 0)
+    return short(rules.decide(bear, [], gap))
+  }
+  assert.equal(next(LOOKS_APART), 'strong: Bear behind')
+  assert.equal(next(LOOKS_APART + 1), null)
 })
 
 test('a waiting notice about a new person keeps its place when others are in view, and is dropped when nobody is', () => {
