@@ -11,6 +11,7 @@ npm ci
 npm run dev        # also shows a Network address for a phone
 npm test           # logic tests, files named *.test.ts
 npm run build      # checks types, then builds. Run it before every pull request
+npm run trials     # scores and counts the trials. docs/trials.md explains it
 ```
 
 Tests use Node's own test runner, so there is nothing extra to install. A test imports files with the `.ts` ending.
@@ -24,6 +25,7 @@ docs/workflow.md         how we work
 docs/models.md           how we made the AI models: the whole story on one page
 docs/namer.md            our own animal model: how good it is, its mistakes, how to train it, its file format
 docs/trials.md           how to run the test clips, and the format of the plan
+docs/test-plan/          what we test, what counts as right, our targets, and the list of trials
 docs/photos.md           the photos our animal model learns from, how to get them and cut out the animals
 docs/listener.md         how the site hears, and the file format our own sound model must have
 docs/people.md           how the site tells new people from familiar ones, without faces
@@ -42,7 +44,8 @@ site/src/hearing/        the listener: calls for help and rustling, and which si
 site/src/company/        remembers people by the colours of their clothes, in memory only
 site/src/live/           runs the finder and the listener on a clip or webcam and tells the page what they found
 site/src/offline/        keeps the site and the AI on the device, so it works without internet
-site/src/trials/         the page trials.html: test clips through our AI and the simple alarms, saved as a table
+site/src/trials/         the page trials.html: test clips through our AI and the simple alarms, saved as a table. score.ts counts the scores
+site/scripts/            the command npm run trials
 training/photos/         the list of training photos, and the scripts that made it, download it and cut out the animals
 training/namer/          trains our own animal model on the cut-outs, and counts how often it is right
 training/sound/          makes the site's sound model file from Google's
