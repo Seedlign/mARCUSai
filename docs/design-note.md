@@ -25,7 +25,7 @@ flowchart LR
   R --> A
 ```
 
-**Sense.** Microsoft's ready-made MegaDetector finds people and animals. [We trained a small model](models.md), MobileNetV2, further to name ten kinds of animal. On test photos of kinds it learned, 97% of its names were right (370 of 381). It gave a wrong name to 32 of 194 animals of kinds it never learned. If unsure, it says "animal", and the finder misses some, so 54% of all photos of the ten kinds got the right name (370 of 691). For sound we use Google's ready-made YAMNet, and trained the last part ourselves. On test recordings it was sure of 102 of 137 screams and shouts, YAMNet alone of 42. With trail noise it was sure of only 46. It gave a wrong strong call for 16 of 486 other sounds, YAMNet for 6. No video or sound leaves the device.
+**Sense.** Microsoft's ready-made MegaDetector finds people and animals. [We trained a small model](models.md), MobileNetV2, further to name ten kinds of animal. On test photos of kinds it learned, 97% of its names were right (370 of 381). It gave a wrong name to 32 of 194 animals of kinds it never learned. If unsure, it says "animal", and the finder misses some, so 54% of all photos of the ten kinds got the right name (370 of 691). For sound we trained our own last part on Google's YAMNet. It was sure of 102 of 137 test screams and shouts (46 with trail noise), YAMNet alone of 42. It took 16 of 486 other sounds for a call, YAMNet 6. No video or sound leaves the device.
 
 **Decide.** The AI only says what is there, and how sure it is. [Plain written rules](rules.md) decide what to do, so we can explain and test every alert. A near animal is strong and a far one gentle. A bird gives nothing. Someone new gives one gentle notice, then is familiar. A scream, shout or whistle is strong, or gentle if the AI is unsure. After rustling leaves, a weak animal guess counts too: a gentle "Something nearby".
 
@@ -33,7 +33,7 @@ flowchart LR
 
 ## Why a fixed rule is not enough
 
-A loudness alarm hears that something is loud, not what it is. In practice, with nine recordings, it called a laughing crowd and one of two thunderstorms a call for help. Our AI stayed quiet for them, but missed two of three short screams that the alarm caught. A motion alarm sees the whole picture move with every step. In the trials, both went through the same rules, on the same clips, as our AI:
+A loudness alarm hears that something is loud, not what it is. On nine practice recordings, it took a laughing crowd and one of two thunderstorms for a call. Our AI stayed quiet, but missed two of three short screams that the alarm caught. A motion alarm sees the whole picture move with every step. In the trials, both used the same rules and clips as our AI:
 
 | | Our AI | Loudness and motion alarms |
 |---|---|---|
@@ -47,4 +47,4 @@ On a practice clip of an empty path, the finder took a rock for an animal in one
 
 ## What it can't do
 
-Darkness, rain, fog and thick plants hide things from it. It guesses how near something is from its size in the picture. It knows people by their clothes, never their faces, so a stranger dressed like a friend is taken for that friend. It hears no words, so a calm "help me" gives no alert. It can miss whistles, and with trail noise it misses most screams. **Quiet never means safe.** marcus is an extra aid, not a safety device.
+Darkness, rain, fog and thick plants hide things. It guesses distance from size in the picture. It knows people by their clothes, never their faces, so a stranger dressed like a friend passes for them. It hears no words, so a calm "help me" gives no alert. It can miss whistles, and most screams in trail noise. **Quiet never means safe.** marcus is an extra aid, not a safety device.
