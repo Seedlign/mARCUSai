@@ -31,6 +31,9 @@ def ask(query, **variables):
 
 
 def new(a):
+    # GitHub links a board only to a repo of the same owner. Checked first, so no half-made board is left behind.
+    if a.repo and a.repo.split('/')[0].lower() != a.owner.lower():
+        sys.exit(f'The board and the repo need the same owner: {a.owner} is not the owner of {a.repo}')
     same = [p for p in json.loads(gh('project', 'list', '--owner', a.owner, '--format', 'json', '-L', '200'))['projects'] if p['title'] == a.title]
     if same:
         sys.exit(f"There is already a board called {a.title}: {same[0]['url']}")
