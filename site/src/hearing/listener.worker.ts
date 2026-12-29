@@ -25,7 +25,7 @@ async function load() {
     if (!ours) return fromReady(scores.data as Float32Array)
     const { model, settings } = ours
     const input = new ort.Tensor('float32', summary.data as Float32Array, [1, summary.data.length])
-    return fromOurs((await model.run({ [model.inputNames[0]]: input }))[model.outputNames[0]].data as Float32Array, settings)
+    return fromOurs((await model.run({ [model.inputNames[0]]: input }))[model.outputNames[0]].data as Float32Array, settings, scores.data as Float32Array)
   }
 }
 

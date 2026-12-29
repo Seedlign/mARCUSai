@@ -9,14 +9,12 @@ export const EVERY_MS = 400
 
 type Found = Pick<Heard, 'kind' | 'sure'>
 
-// YAMNet's own names, by their number in its list. They stand in until our own model is trained (#13).
-/** Each kind of call, with the sounds it is mixed up with. A bird can sound like a whistle, but not like a scream. */
-const CALLS = [
-  /** Shout, yell, screaming. Six kinds of laughter, thunder. */
-  { call: [6, 9, 11], other: [13, 14, 15, 16, 17, 18, 280, 281] },
-  /** Whistling, whistle. Birds. */
-  { call: [35, 396], other: [106, 107, 108] },
-]
+// YAMNet's own names, by their number in its list. Without our own model they decide everything, with it only whistles.
+// Each kind of call comes with the sounds it is mixed up with. A bird can sound like a whistle, but not like a scream.
+/** Shout, yell, screaming. Six kinds of laughter, thunder. */
+const VOICE = { call: [6, 9, 11], other: [13, 14, 15, 16, 17, 18, 280, 281] }
+/** Whistling, whistle. Birds. */
+const WHISTLE = { call: [35, 396], other: [106, 107, 108] }
 /** Rustling leaves, rustle. */
 const RUSTLES = [278, 481]
 const NAMES = 521
@@ -28,15 +26,17 @@ const TOO_CLEAR_TO_DROP = 0.8
 /** The surest a call can be that is only possible. */
 const UNSURE = SURE - 0.01
 
+const best = (scores: ArrayLike<number>, names: number[]) => Math.max(...names.map((i) => scores[i]))
+/** How sure YAMNet is of a call. */
+function sureOf(scores: ArrayLike<number>, { call, other }: typeof VOICE) {
+  if (scores.length !== NAMES) throw new Error(`YAMNet gave ${scores.length} scores instead of ${NAMES}`)
+  const sure = best(scores, call)
+  return sure > best(scores, other) ? sure : sure >= TOO_CLEAR_TO_DROP ? UNSURE : 0
+}
+
 /** What YAMNet's 521 scores mean for the hiker. */
 export function fromReady(scores: ArrayLike<number>): Found[] {
-  if (scores.length !== NAMES) throw new Error(`YAMNet gave ${scores.length} scores instead of ${NAMES}`)
-  const best = (names: number[]) => Math.max(...names.map((i) => scores[i]))
-  const sureOf = ({ call, other }: (typeof CALLS)[number]) => {
-    const sure = best(call)
-    return sure > best(other) ? sure : sure >= TOO_CLEAR_TO_DROP ? UNSURE : 0
-  }
-  const call = Math.max(...CALLS.map(sureOf)), rustle = best(RUSTLES)
+  const call = Math.max(sureOf(scores, VOICE), sureOf(scores, WHISTLE)), rustle = best(scores, RUSTLES)
   return [
     ...(call >= POSSIBLE ? [{ kind: 'distress' as const, sure: call }] : []),
     ...(rustle >= POSSIBLE ? [{ kind: 'rustle' as const, sure: rustle }] : []),
@@ -53,13 +53,17 @@ export function readSettings(file: unknown): Settings {
   return s
 }
 
-/** What our own model's scores mean for the hiker. */
-export function fromOurs(output: ArrayLike<number>, { sounds, possibleFrom }: Settings): Found[] {
+/** What our own model's scores mean for the hiker. It never learned what a whistle is, so for those YAMNet's scores still count. */
+export function fromOurs(output: ArrayLike<number>, { sounds, possibleFrom }: Settings, ready: ArrayLike<number>): Found[] {
   const scores = Array.from(output)
   if (scores.length !== sounds.length) throw new Error(`The listener must give ${sounds.length} scores, not ${scores.length}`)
   const sum = scores.reduce((a, b) => a + b)
   if (!(scores.every((n) => n >= 0) && Math.abs(sum - 1) < 0.01)) throw new Error("The listener's scores must be 0 or more and add up to 1. Is the softmax missing?")
-  return sounds.map((kind, i) => ({ kind, sure: scores[i] })).filter((f) => f.kind !== 'other' && f.sure >= possibleFrom)
+  const whistle = sureOf(ready, WHISTLE)
+  return sounds.flatMap((kind, i) => {
+    const called = kind === 'distress' && whistle >= POSSIBLE && whistle > scores[i]
+    return kind !== 'other' && (called || scores[i] >= possibleFrom) ? [{ kind, sure: called ? whistle : scores[i] }] : []
+  })
 }
 
 /** Two channels closer than this are really one. It is a share of their energy, so it works for loud and quiet sounds. */
