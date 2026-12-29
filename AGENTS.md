@@ -38,7 +38,8 @@ site/src/alert.ts        what an alert is. The rules and the stories make them
 site/src/alerts/         the voice, and which ways are on. Never all off
 site/src/rules/          when the hiker is told something, and the simple alarms. docs/rules.md explains it
 site/src/stage/          the 3D scene. show(sightings, alert) acts out a real video, play(event) a scripted story
-site/src/world.ts        forest, people, animals and the clip
+site/src/world.ts        forest, people, the wild pig, the monkey, the bird and the clip
+site/src/animals.ts      the other seven animals the site can name
 site/src/vision/         the finder: people and animals in a video frame, which side and how near. The namer: which animal
 site/src/hearing/        the listener: calls for help and rustling, and which side
 site/src/company/        remembers people by the colours of their clothes, in memory only

@@ -6,6 +6,7 @@ import type { Actor, TrailEvent } from '../events'
 import type { Now } from '../live/decide'
 import type { Sighting } from '../vision/boxes'
 import { nameOf, type Group } from '../vision/names'
+import { bear, bigCat, cow, deer, elephant, lizard, wolf, type Beast } from '../animals'
 import { Boar, Clip, Forest, HAZE, Junglefowl, Macaque, Person, Shade, plantGeometry } from '../world'
 import { Cast } from './cast'
 
@@ -95,13 +96,10 @@ actors.passer.add(passer.group)
 for (const a of Object.values(actors)) { a.visible = false; scene.add(a) }
 
 // Stand-ins for whatever the AI sees in a real video.
-interface Body {
-  group: THREE.Group
-  /** `pace` is 0 when the hiker stands still and 1 at full speed. */
-  move(t: number, pace: number): void
-}
-/** The animals that have a 3D model. Any other animal is a vague shape with its name on the label. Add the rest here (#14). */
-const ANIMALS: Partial<Record<Group, () => Body>> = {
+type Body = Beast
+/** One for every animal the site can name. An animal without a name is a vague shape. */
+const ANIMALS: Record<Group, () => Body> = {
+  bear, 'big cat': bigCat, 'wolf or dog': wolf, deer, cattle: cow, elephant, 'large lizard': lizard,
   'wild pig': () => { const a = new Boar(); return { group: a.group, move: (t, pace) => a.trot(t * 9, pace * 0.6) } },
   monkey: () => { const a = new Macaque(); a.group.scale.setScalar(1.25); return { group: a.group, move: (t, pace) => a.prowl(t, pace * 0.6) } },
   bird: () => { const a = new Junglefowl(); a.group.scale.setScalar(1.35); return { group: a.group, move: (t, pace) => a.strut(t, pace) } },
@@ -457,7 +455,7 @@ function outline(el: HTMLElement, thing: THREE.Object3D, name: string): Area {
   thing.updateMatrixWorld()
   thing.traverse((o) => {
     if (!(o instanceof THREE.Mesh || o instanceof THREE.Sprite) || o.userData.cover) return
-    const points = o.geometry.attributes.position
+    const points: THREE.BufferAttribute = o.userData.corners ?? o.geometry.attributes.position
     toPicture.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(o.matrixWorld)
     for (let i = 0; i < points.count; i++) {
       v.fromBufferAttribute(points, i).applyMatrix4(toPicture)
