@@ -86,6 +86,7 @@ Not confirmed yet, unless a line says when it was checked. Challenge these.
 - A stranger who keeps following becomes "familiar" after the first notice.
 - Two people dressed alike may be mixed up, and someone who changes jackets looks new.
 - Darkness, rain, fog, wind and animals hidden by plants reduce what it can notice.
+- An animal that our model takes for a bird gives no alert. In our photo test this happened to 4 of 724 cut-outs without a bird (`docs/namer.md`). Decided in #46: we keep the cut-off at 0.66.
 - Quiet never means safe. It's an extra aid, not a safety device.
 
 ## Security
@@ -128,6 +129,6 @@ no. There's no login, server, database, payment or secret. Camera, microphone an
 | Ric (Seedlign) | Any area: rules, alerts | Clips, sound recordings, interviews, test plan, process log, handing in |
 | acmrsu | Models: animal namer, sound model, remembering people | Photos, trials |
 | Romeo-04 | Web: the site, running the models in it, trial runner | Design note |
-| Emyol (invite pending) | 3D scene, animals, demo flow | |
+| Emyol | 3D scene, animals, demo flow | |
 
 Each ticket has one lead and usually a helper from another area. Everyone must be able to explain the whole system, and writes their own reflection.
