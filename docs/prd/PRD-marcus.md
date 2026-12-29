@@ -86,6 +86,7 @@ Not confirmed yet, unless a line says when it was checked. Challenge these.
 - A stranger who keeps following becomes "familiar" after the first notice.
 - Two people dressed alike may be mixed up, and someone who changes jackets looks new.
 - Darkness, rain, fog, wind and animals hidden by plants reduce what it can notice.
+- An animal that our model takes for a bird gives no alert. In our photo test this happened to 4 of 724 cut-outs without a bird (`docs/namer.md`). Decided in #46: we keep the cut-off at 0.66.
 - Quiet never means safe. It's an extra aid, not a safety device.
 
 ## Security
@@ -99,10 +100,10 @@ no. There's no login, server, database, payment or secret. Camera, microphone an
 | 1 | Alert rules, with tests, plus the simple loudness and motion alarms | nothing | | Ric | 24 Dec |
 | 2 | Finder runs on trail clips and webcam | L0 | UI | Romeo-04 | 27 Dec |
 | 3 | Collect photos, then train and export the animal namer | nothing | | acmrsu | 28 Dec |
-| 4 | The 3D hiker reacts to live results | L0, L1 | UI | Emyol | 28 Dec |
+| 4 | The 3D hiker reacts to live results | L0, L1 | UI | Emyol (invite pending) | 28 Dec |
 | 5 | Namer in the site, "animal" fallback, near and far | L2, L3 | | Romeo-04 | 29 Dec |
 | 6 | Train and export the sound model | nothing | | acmrsu | 30 Dec |
-| 7 | 3D models for the remaining animal groups | L4 | UI | Emyol | 31 Dec |
+| 7 | 3D models for the remaining animal groups | L4 | UI | Emyol (invite pending) | 31 Dec |
 | 8 | Sound in the site, rustle as a clue for the camera | L1, L6 | | Romeo-04 | 31 Dec |
 | 9 | Voice, vibration and screen alerts, failure warnings, works offline | L1, L4 | UI | Ric | 31 Dec |
 | 10 | Remember people, and notice new ones | L2 | | acmrsu | 1 Jan |
