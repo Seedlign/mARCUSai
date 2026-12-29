@@ -69,7 +69,7 @@ interface Plan {
   /** Legs that stick out sideways swing flat, and the body bends along. */
   low?: boolean
   size?: number
-  /** How far it may stick out in front. A tall one stands further back, so its face fits in the clip's picture. */
+  /** How far it may stick out in front. A tall or a low one stands further back: then its face fits in the clip's picture, and an elephant doesn't hide the hiker. */
   reach?: number
 }
 
@@ -298,7 +298,7 @@ export const elephant = build(() => {
     },
     tail: { at: [0, 1.4, 0.9], shapes: [rod(dark, [[0, 0, 0], [0, -0.12, 0.08], [0, -0.62, 0.1]], 0.04, 0.02), ball(DARK, [0, -0.68, 0.1], [0.035, 0.1, 0.035], 1)] },
     legs: straight(0.29, -0.34, 0.52, 0.85, () => [rod(dark, [[0, 0.1, 0], [0, -0.77, 0]], 0.21, 0.17), rod(dark, [[0, -0.77, 0], [0, -0.85, 0]], 0.18, 0.19), ...[-0.09, 0, 0.09].map((x) => ball(BONE, [x, -0.8, -0.165 + Math.abs(x) * 0.25], [0.035, 0.035, 0.02], 1))]),
-    swing: 0.28, steps: 4.5, size: 0.95,
+    swing: 0.28, steps: 4.5, size: 0.95, reach: 0,
   }
 })
 

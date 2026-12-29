@@ -110,6 +110,11 @@ for (const [name, make] of Object.entries(all)) {
   })
 }
 
+test('an elephant stands behind its spot, or it hides the hiker in the view of the clip', () => {
+  const { group, back = 0 } = elephant()
+  assert.ok(boxOf(group).min.z + back > -0.01)
+})
+
 test('two of a kind share their shapes, but walk on their own', () => {
   for (const make of Object.values(all)) {
     const [a, b] = [make(), make()], shapes = (beast: typeof a) => beast.group.children.map((o) => (o as THREE.Mesh).geometry)
