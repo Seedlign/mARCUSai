@@ -19,7 +19,11 @@ const LEAVES_AFTER = 1000
 /** Further than this, in metres of the scene, it's someone else and not one body that slides across. */
 const SAME = 1.5
 // Chosen so everyone stays in view of the scene's camera, on a laptop and on a phone.
-const NEAREST = 1.7, FARTHEST = 4.4, SPREAD = 0.6
+export const NEAREST = 1.7, FARTHEST = 4.4
+const SPREAD = 0.6
+
+/** Where a body that is long in front stands. Near the clip it steps `back`, so the camera sees its face. Far away it doesn't, or it leaves the picture. */
+export const standAt = (z: number, back = 0) => z + (back * (FARTHEST - z)) / (FARTHEST - NEAREST)
 
 /** The box says roughly where to stand. It's a picture of the result, not a measured distance. */
 function spotOf({ box }: Sighting) {
