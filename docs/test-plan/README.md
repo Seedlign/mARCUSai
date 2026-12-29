@@ -115,6 +115,7 @@ What we know so far, from practice and from test photos, not from trials:
 
 - Part C is at risk. In practice, three short screams gave one "possible" call and two nothing, so none of them would be right here. Nobody has tried a real shout ([listener.md](../listener.md)).
 - The two half-hidden animals are at risk too. Real leaves never scored high enough to count as rustling.
+- Those two points were with YAMNet alone. Since 29 December 2026 our own sound model is in the site. On test recordings it is sure of 102 of 137 screams and shouts, but with noise of 46, and rustling is still weak ([listener.md](../listener.md)). Part C stays at risk. No target changed.
 - The finder misses many large lizards ([namer.md](../namer.md)).
 
 **We report a missed target as missed.**

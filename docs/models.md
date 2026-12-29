@@ -1,36 +1,40 @@
 # How we made the AI models
 
-The whole story on one page: which models marcus uses, which one we trained, how good it is, and what is not done. The numbers are from 22 to 25 December 2026. The linked pages have the details.
+The whole story on one page: which models marcus uses, which one we trained, how good it is, and what is not done. The numbers are from 22 to 29 December 2026. The linked pages have the details.
 
 ## The short version
 
-- marcus uses three AI models. **We trained one of them: the namer, which says which animal it is.** The other two are ready-made.
+- marcus uses four AI models. **We trained two of them: the namer, which says which animal it is, and the last part of the listener, which hears a call for help.** The other two are ready-made.
 - When the namer gives a name to a kind of animal it learned from, the name is right 97% of the time (370 of 381). For kinds of animals it never learned, it says just "animal" 84% of the time (162 of 194).
 - It is careful. When the finder has found the animal, the namer gives the right name for 72% of the ten groups. For almost all the others it says "animal". **Counting the photos where the finder failed too, 54% get the right name** (370 of 691).
-- Our own sound model is not made yet (#13). The trials with real trail clips are not done yet (#21).
+- Our sound model is sure of 74% of the screams and shouts it never heard before (102 of 137). Google's model alone manages 31%. With trail noise ours drops to 34%, and it gives more wrong calls than Google's: 16 in 486 other sounds, against 6.
+- The trials with real trail clips are not done yet (#21).
 
-## Three models, and one part without AI
+## Four models, and one part without AI
 
 ```mermaid
 flowchart TB
   V[Video] --> F["Finder: where is an animal or a person?<br>Ready-made"]
   F -->|animal| N["Namer: which animal?<br>Trained by us"]
   F -->|person| P["Clothing colours: new or familiar?<br>No AI"]
-  S[Sound] --> Y["YAMNet: which sound?<br>Ready-made, our own part comes later"]
+  S[Sound] --> Y["YAMNet: what does it sound like?<br>Ready-made"]
+  Y --> L["Our listener: call for help or rustling?<br>Trained by us"]
   N --> R["Written rules decide about the alert<br>No AI"]
   P --> R
-  Y --> R
+  L --> R
+  Y -->|whistle| R
 ```
 
 | Part | Model | Made by | Size |
 |---|---|---|---|
 | Finder | MegaDetector V6, `MDV6-mit-yolov9-c` | Microsoft | 29 MB |
 | Namer | Started from MobileNetV2, then trained on animal photos | Us, starting from a torchvision model | 9 MB |
-| Listener | YAMNet | Google | 16 MB |
+| Listener, first part | YAMNet | Google | 16 MB |
+| Listener, last part | A small network on top of YAMNet | Us | 0.5 MB |
 
 All of them run in the browser, so no video or sound leaves the device ([ADR-0001](adr/adr-0001-run-both-models-in-the-browser.md)).
 
-Other pages say "two AI models": one for seeing and one for hearing. The one for seeing is really two, the finder and the namer.
+Other pages say "two AI models": one for seeing and one for hearing. The one for seeing is really two, the finder and the namer. The one for hearing is YAMNet with our part on top.
 
 **Why two models for seeing?** One model that finds and names needs photos with a box drawn around each animal. The open photos we could get only say which animal it is. So a ready-made model finds the animal, and ours names it ([ADR-0003](adr/adr-0003-ready-made-finder-and-our-own-namer.md)).
 
@@ -102,14 +106,24 @@ The two columns are close, so the model didn't only fit the photos we picked its
 
 The table for each group and the most common mistakes are in [namer.md](namer.md).
 
-## 3. The listener: ready-made for now
+## 3. The listener: our last part on a ready-made model
 
-YAMNet knows 521 kinds of sound. Every 0.4 seconds the site gives it about the last second of sound and looks for screams, shouts, whistles and rustling. We tried nine real recordings, for practice only:
+Every 0.4 seconds YAMNet, from Google, gets about the last second of sound and turns it into 1,024 numbers. Our own small model reads those numbers and says: a call for help, rustling, or something else. Whistles still come from YAMNet, because we found no whistles to train on.
 
-- **Good:** a whistle was a strong call. Laughter and thunder gave no alert.
-- **Weak:** it was rarely sure of three short screams. It hardly heard rustling in real leaves: the score was 0.16 at most, and the site ignores anything under 0.25.
+- **The sounds:** 2,282 recordings from FSD50K, an open collection. 1,659 to learn from and 623 for the test, and nobody has sounds in both.
+- **Closer to a trail:** the model also heard every recording with wind, water, steps, a backpack, insects or birds on top, and at other loudness levels.
+- **The time:** about two minutes on a laptop, after 15 minutes of listening by YAMNet.
 
-That is why we want our own last part. It will learn from the 1,024 numbers YAMNet gives for each sound, and tell a call for help, rustling and everything else apart (#13). **Nothing of it is trained yet.** The site is ready for the file. More in [listener.md](listener.md).
+The final test ran once, on 29 December 2026. A strong call is one the site is sure of:
+
+| | Ours | Google's YAMNet alone |
+|---|---|---|
+| Screams and shouts with a strong call | **74% (102 of 137)** | 31% (42 of 137) |
+| The same, with trail noise | **34% (46 of 137)** | 9% (13 of 137) |
+| Other sounds with a wrong strong call | 3.3% (16 of 486) | 1.2% (6 of 486) |
+| The same, with trail noise | 1.9% (9 of 486) | 0.8% (4 of 486) |
+
+Laughter gave 2 wrong calls in 58 recordings, thunder and insects none, a backpack 2 in 50. Cheering crowds are the hardest: 4 in 40. **Rustling is still weak:** it was sure of 2 of the 10 recordings of leaves. Part of the gain is only that ours is less strict, and with noise that is most of it. The whole story, also about the rule we changed before the test, is in [listener.md](listener.md).
 
 ## 4. People: no AI model
 
@@ -117,8 +131,8 @@ The site compares the colours of people's clothes to tell someone new from someo
 
 ## How we kept the numbers honest
 
-- The rules for choosing were fixed before we saw the results.
-- The final test is used up. The script refuses to run it again in the same folder. A changed model needs new test photos.
+- The rules for choosing were fixed before we saw the results. For the sound model we changed one rule after the check on the training sounds, and before the test. [listener.md](listener.md) says why.
+- Each final test is used up. The scripts refuse to run it again in the same folder. A changed model needs new test photos or sounds.
 - Test clips are never used for training.
 - We also count the photos where the finder failed, not only the ones where the namer had a chance.
 
@@ -136,5 +150,6 @@ The site compares the colours of people's clothes to tell someone new from someo
 1. Get the photos and cut out the animals: [photos.md](photos.md).
 2. Train and score the namer: [namer.md](namer.md).
 3. Make the site's sound file from Google's: `training/sound/yamnet_to_onnx.py`.
+4. Get the sounds, and train and score our part of the listener: [listener.md](listener.md).
 
 Every model, photo and sound we used is in [credits.md](credits.md).

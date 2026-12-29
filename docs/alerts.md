@@ -25,6 +25,6 @@ Every alert goes out in three ways, because some hikers can't see the screen and
 
 ## Checks so far, 23 December 2026
 
-- **The clip doesn't alarm itself.** We made five alerts with two Windows voices, including the words "Call for help", and gave them to the listener at three loudness levels. None of the 30 gave a call.
+- **The clip doesn't alarm itself.** We made five alerts with two Windows voices, including the words "Call for help", and gave them to the listener at three loudness levels. None of the 30 gave a call. With our own sound model we did it again on 29 December, and again none did.
 - **Keyboard:** every button can be reached, shows where you are, and works. Stop gives the place back to the button that started the video.
 - **Not checked:** a real phone, a real screen reader, a voice playing near a live microphone, a visually or hearing-impaired hiker (#9), and whether Android tells correctly which voices are on the device.
