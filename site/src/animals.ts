@@ -4,6 +4,8 @@ import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometr
 /** An animal made of simple shapes. It faces -Z and stands on y = 0. */
 export interface Beast {
   readonly group: THREE.Group
+  /** How far it steps back at the nearest spot, so the clip's camera still sees its face. */
+  readonly back?: number
   /** `pace` is 0 when it stands still and 1 at full speed. */
   move(t: number, pace: number): void
 }
@@ -12,8 +14,8 @@ type Spot = [x: number, y: number, z: number]
 /** One colour, or a colour for each spot, for stripes and patches. */
 type Paint = number | ((x: number, y: number, z: number) => number)
 
-/** How far an animal may stick out in front of its spot, in metres. The nearest spot is 1.1 from the clip's camera, so this leaves room to see the face. */
-export const REACH = 0.4
+/** How far an animal may stick out in front of the nearest spot, in metres. That spot is 1.1 from the clip's camera. */
+const REACH = 0.4
 
 // One material for all of them, with the colours in the shapes. So a whole animal takes about 7 draws, not 25.
 const skin = new THREE.MeshStandardMaterial({ roughness: 0.9, flatShading: true, vertexColors: true })
@@ -71,26 +73,36 @@ interface Plan {
   reach?: number
 }
 
-function build({ body, head, tail, legs, swing, steps, low, size = 1, reach = REACH }: Plan): Beast {
-  const group = new THREE.Group(), all = new THREE.Group()
-  const add = ({ at, shapes }: Joint) => {
-    const mesh = new THREE.Mesh(mergeGeometries(shapes)!, skin)
+/** Makes the shapes the first time an animal is needed. Every next one of its kind shares them. */
+function build(plan: () => Plan): () => Beast {
+  let ready: ReturnType<typeof shapesOf> | undefined
+  return () => stand(ready ??= shapesOf(plan()))
+}
+
+function shapesOf({ body, head, tail, legs, ...rest }: Plan) {
+  const parts = [{ at: [0, 0, 0] as Spot, shapes: body }, head, tail, ...legs].map(({ at, shapes }) => {
+    const shape = mergeGeometries(shapes)!
+    // Neighbouring faces share their corners, so the box around the animal only has to follow a sixth of the points.
+    const corners = new THREE.BufferGeometry().setAttribute('position', shape.attributes.position)
+    shape.userData.corners = mergeVertices(corners).attributes.position
+    return { at, shape }
+  })
+  return { parts, ...rest }
+}
+
+function stand({ parts, swing, steps, low, size = 1, reach = REACH }: ReturnType<typeof shapesOf>): Beast {
+  const group = new THREE.Group()
+  const [, skull, end, ...feet] = parts.map(({ at, shape }) => {
+    const mesh = new THREE.Mesh(shape, skin)
     mesh.position.set(...at)
     mesh.castShadow = true
-    // Neighbouring faces share their corners, so the box around the animal only has to follow a sixth of the points.
-    const corners = new THREE.BufferGeometry().setAttribute('position', mesh.geometry.attributes.position)
-    mesh.userData.corners = mergeVertices(corners).attributes.position
-    all.add(mesh)
+    group.add(mesh)
     return mesh
-  }
-  add({ at: [0, 0, 0], shapes: body })
-  const skull = add(head), end = add(tail), feet = legs.map(add)
-  all.scale.setScalar(size)
-  // A long one steps back, so the clip's camera still sees its face.
-  all.position.z = Math.max(0, -reach - new THREE.Box3().setFromObject(all, true).min.z)
-  group.add(all)
+  })
+  group.scale.setScalar(size)
   return {
     group,
+    back: Math.max(0, -reach - new THREE.Box3().setFromObject(group, true).min.z),
     move(t, pace) {
       const step = t * steps
       feet.forEach((leg, i) => {
@@ -113,9 +125,9 @@ const straight = (x: number, front: number, back: number, hip: number, leg: () =
 
 const eyes = (x: number, y: number, z: number, r = 0.018) => both((s) => [ball(DARK, [s * x, y, z], r, 1)])
 
-export function bear(): Beast {
+export const bear = build(() => {
   const fur = 0x5f3d27, pale = 0xa9835c
-  return build({
+  return {
     body: [
       ball(fur, [0, 0.74, 0.42], [0.37, 0.39, 0.43]),
       ball(fur, [0, 0.72, 0.1], [0.36, 0.36, 0.5]),
@@ -136,18 +148,18 @@ export function bear(): Beast {
     tail: { at: [0, 0.88, 0.82], shapes: [ball(fur, [0, 0, 0.02], [0.06, 0.07, 0.06], 1)] },
     legs: straight(0.21, -0.3, 0.5, 0.6, () => [rod(0x4c3020, [[0, 0.08, 0], [0, -0.52, 0]], 0.15, 0.11), ball(0x4c3020, [0, -0.54, -0.05], [0.115, 0.06, 0.16])]),
     swing: 0.4, steps: 6.5,
-  })
-}
+  }
+})
 
 /** Drawn as a tiger, the big cat that is easiest to know from behind. */
-export function bigCat(): Beast {
+export const bigCat = build(() => {
   const orange = 0xdd8427, white = 0xf3e9d8
   const fur: Paint = (x, y, z) => {
     if (y < 0.53) return white
     return Math.sin(z * 34 + Math.abs(x) * 9 + Math.sin(y * 23) * 0.7) > 0.45 ? DARK : orange
   }
   const leg: Paint = (_x, y) => (Math.sin(y * 42) > 0.6 && y > -0.42 ? DARK : y < -0.45 ? white : orange)
-  return build({
+  return {
     body: [
       ball(fur, [0, 0.7, 0.34], [0.21, 0.24, 0.34], 8),
       ball(fur, [0, 0.69, 0.04], [0.19, 0.21, 0.46], 8),
@@ -171,13 +183,13 @@ export function bigCat(): Beast {
     },
     legs: straight(0.13, -0.32, 0.42, 0.6, () => [painted(new THREE.CylinderGeometry(0.1, 0.06, 0.62, 9, 12).translate(0, -0.25, 0), leg), ball(white, [0, -0.555, -0.04], [0.075, 0.045, 0.1])]),
     swing: 0.45, steps: 7,
-  })
-}
+  }
+})
 
-export function wolf(): Beast {
+export const wolf = build(() => {
   const grey = 0x85837c, back = 0x4d4b48, pale = 0xcabfac
   const fur = (dark: number, light: number): Paint => (_x, y) => (y > dark ? back : y < light ? pale : grey)
-  return build({
+  return {
     body: [
       ball(fur(0.74, 0.54), [0, 0.64, 0.24], [0.14, 0.17, 0.25], 3),
       ball(fur(0.74, 0.54), [0, 0.64, 0], [0.135, 0.16, 0.36], 3),
@@ -198,14 +210,14 @@ export function wolf(): Beast {
     tail: { at: [0, 0.7, 0.45], shapes: [rod(back, [[0, 0, -0.02], [0, -0.1, 0.16]], 0.05, 0.085), ball(grey, [0, -0.17, 0.24], [0.09, 0.17, 0.1]), rod(back, [[0, -0.27, 0.28], [0, -0.46, 0.36]], 0.08, 0.008)] },
     legs: straight(0.095, -0.26, 0.34, 0.56, () => [rod(grey, [[0, 0.06, 0], [0, -0.26, 0.01]], 0.075, 0.045), rod(pale, [[0, -0.26, 0.01], [0, -0.53, 0]], 0.04, 0.032), ball(pale, [0, -0.53, -0.025], [0.045, 0.03, 0.065], 1)]),
     swing: 0.55, steps: 9, size: 1.15,
-  })
-}
+  }
+})
 
 /** A stag, because the antlers show from behind. */
-export function deer(): Beast {
+export const deer = build(() => {
   const tan = 0xa66a38, white = 0xf6efe0
   const fur: Paint = (_x, y, z) => (z > 0.47 || y < 0.76 ? white : tan)
-  return build({
+  return {
     body: [
       ball(fur, [0, 0.93, 0.28], [0.175, 0.2, 0.28], 4),
       ball(fur, [0, 0.92, 0], [0.16, 0.18, 0.4], 3),
@@ -229,14 +241,14 @@ export function deer(): Beast {
     },
     tail: { at: [0, 1.05, 0.54], shapes: [ball(white, [0, -0.07, 0.03], [0.05, 0.11, 0.04], 1)] },
     legs: straight(0.105, -0.27, 0.34, 0.84, () => [rod(tan, [[0, 0.06, 0], [0, -0.38, 0.02]], 0.08, 0.036), rod(tan, [[0, -0.38, 0.02], [0, -0.77, 0]], 0.032, 0.024), rod(DARK, [[0, -0.77, 0], [0, -0.84, -0.015]], 0.03, 0.036)]),
-    swing: 0.42, steps: 7.5, size: 0.88,
-  })
-}
+    swing: 0.42, steps: 7.5, size: 0.88, reach: 0,
+  }
+})
 
-export function cow(): Beast {
+export const cow = build(() => {
   const cream = 0xf0e6d2, brown = 0x74432a, pink = 0xd9a08c
   const hide: Paint = (x, y, z) => (Math.sin(x * 6 + 1.1) + Math.sin(y * 7 + z * 3) + Math.sin(z * 6.5 + 0.6) > 0.55 ? brown : cream)
-  return build({
+  return {
     body: [
       ball(hide, [0, 1, 0.48], [0.33, 0.34, 0.34], 5),
       ball(hide, [0, 0.96, 0.05], [0.35, 0.37, 0.62], 6),
@@ -260,13 +272,13 @@ export function cow(): Beast {
     tail: { at: [0, 1.2, 0.78], shapes: [rod(cream, [[0, 0, -0.03], [0, -0.06, 0.08], [0, -0.55, 0.1]], 0.03, 0.02), ball(brown, [0, -0.63, 0.1], [0.05, 0.12, 0.05])] },
     legs: straight(0.2, -0.4, 0.55, 0.76, () => [rod(cream, [[0, 0.08, 0], [0, -0.36, 0.01]], 0.13, 0.075), rod(cream, [[0, -0.36, 0.01], [0, -0.68, 0]], 0.07, 0.06), rod(DARK, [[0, -0.68, 0], [0, -0.76, -0.02]], 0.065, 0.075)]),
     swing: 0.35, steps: 5.5,
-  })
-}
+  }
+})
 
 /** About as tall as the hiker. A real one would hide the whole scene. */
-export function elephant(): Beast {
+export const elephant = build(() => {
   const grey = 0x8f8b86, dark = 0x716d69, pink = 0xb59a92
-  return build({
+  return {
     body: [
       ball(grey, [0, 1.2, 0.48], [0.5, 0.52, 0.46]),
       ball(grey, [0, 1.23, 0.02], [0.55, 0.56, 0.7]),
@@ -286,15 +298,15 @@ export function elephant(): Beast {
     },
     tail: { at: [0, 1.4, 0.9], shapes: [rod(dark, [[0, 0, 0], [0, -0.12, 0.08], [0, -0.62, 0.1]], 0.04, 0.02), ball(DARK, [0, -0.68, 0.1], [0.035, 0.1, 0.035], 1)] },
     legs: straight(0.29, -0.34, 0.52, 0.85, () => [rod(dark, [[0, 0.1, 0], [0, -0.77, 0]], 0.21, 0.17), rod(dark, [[0, -0.77, 0], [0, -0.85, 0]], 0.18, 0.19), ...[-0.09, 0, 0.09].map((x) => ball(BONE, [x, -0.8, -0.165 + Math.abs(x) * 0.25], [0.035, 0.035, 0.02], 1))]),
-    swing: 0.28, steps: 4.5, size: 0.95, reach: 0,
-  })
-}
+    swing: 0.28, steps: 4.5, size: 0.95,
+  }
+})
 
 /** A monitor lizard: long, low, with a tail as long as the rest. */
-export function lizard(): Beast {
+export const lizard = build(() => {
   const olive = 0x59653a, spot = 0xc9b45e, belly = 0xb3a878
   const scales: Paint = (x, y, z) => (y < 0.15 ? belly : Math.sin(z * 38) * Math.cos(x * 34) > 0.6 ? spot : olive)
-  return build({
+  return {
     body: [ball(scales, [0, 0.23, 0.02], [0.17, 0.115, 0.44], 9)],
     head: {
       at: [0, 0.27, -0.34],
@@ -316,6 +328,6 @@ export function lizard(): Beast {
       at: [s * 0.12, 0.23, z] as Spot,
       shapes: [rod(olive, [[0, 0, 0], [s * 0.17, 0.01, 0.02], [s * 0.21, -0.2, -0.03]], 0.055, 0.035), ball(olive, [s * 0.22, -0.21, -0.07], [0.05, 0.02, 0.085], 1)],
     }))),
-    swing: 0.5, steps: 7, low: true, size: 1.35,
-  })
-}
+    swing: 0.5, steps: 7, low: true, size: 1.35, reach: 0,
+  }
+})

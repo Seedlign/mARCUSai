@@ -8,7 +8,7 @@ import type { Sighting } from '../vision/boxes'
 import { nameOf, type Group } from '../vision/names'
 import { bear, bigCat, cow, deer, elephant, lizard, wolf, type Beast } from '../animals'
 import { Boar, Clip, Forest, HAZE, Junglefowl, Macaque, Person, Shade, plantGeometry } from '../world'
-import { Cast } from './cast'
+import { Cast, standAt } from './cast'
 
 const $ = <T extends Element = HTMLElement>(s: string) => document.querySelector<T>(s)!
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -100,7 +100,7 @@ type Body = Beast
 /** One for every animal the site can name. An animal without a name is a vague shape. */
 const ANIMALS: Record<Group, () => Body> = {
   bear, 'big cat': bigCat, 'wolf or dog': wolf, deer, cattle: cow, elephant, 'large lizard': lizard,
-  'wild pig': () => { const a = new Boar(); return { group: a.group, move: (t, pace) => a.trot(t * 9, pace * 0.6) } },
+  'wild pig': () => { const a = new Boar(); return { group: a.group, back: 0.67, move: (t, pace) => a.trot(t * 9, pace * 0.6) } },
   monkey: () => { const a = new Macaque(); a.group.scale.setScalar(1.25); return { group: a.group, move: (t, pace) => a.prowl(t, pace * 0.6) } },
   bird: () => { const a = new Junglefowl(); a.group.scale.setScalar(1.35); return { group: a.group, move: (t, pace) => a.strut(t, pace) } },
 }
@@ -354,7 +354,7 @@ function step(dt: number) {
   cast.parts.forEach((p, i) => {
     if (!p.on) return wardrobe[i].forEach((body) => { body.group.visible = false })
     const body = dress(i)
-    body.group.position.set(p.x, Math.abs(p.x) < 1.2 ? DECK : 0, p.z)
+    body.group.position.set(p.x, Math.abs(p.x) < 1.2 ? DECK : 0, standAt(p.z, body.back))
     body.move(calm ? 0 : now + i, speed / 1.25)
   })
 
@@ -454,7 +454,7 @@ function outline(el: HTMLElement, thing: THREE.Object3D, name: string, w: number
   thing.updateMatrixWorld()
   thing.traverse((o) => {
     if (!(o instanceof THREE.Mesh || o instanceof THREE.Sprite) || o.userData.cover) return
-    const points: THREE.BufferAttribute = o.userData.corners ?? o.geometry.attributes.position
+    const points: THREE.BufferAttribute = o.geometry.userData.corners ?? o.geometry.attributes.position
     toPicture.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(o.matrixWorld)
     for (let i = 0; i < points.count; i++) {
       v.fromBufferAttribute(points, i).applyMatrix4(toPicture)
