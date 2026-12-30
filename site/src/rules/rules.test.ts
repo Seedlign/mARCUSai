@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Alert } from '../alert.ts'
-import { LOOKS_APART, Rules, type Heard, type Seen } from './rules.ts'
+import { CALL_AGAIN, LOOKS_APART, Rules, type Heard, type Seen } from './rules.ts'
 
 const SECOND = 1000
 const animal = (more: Partial<Seen> = {}): Seen => ({ kind: 'animal', sure: 0.9, side: 0, near: false, ...more })
@@ -279,6 +279,31 @@ test('weak calls after a strong one do not keep the next strong one quiet', () =
   assert.equal(short(rules.decide([], [call()], 0)), 'strong: Call for help')
   for (let t = 1; t <= 10; t++) assert.equal(rules.decide([], [call({ sure: 0.3 })], t * SECOND), null)
   assert.equal(short(rules.decide([], [call()], 11 * SECOND)), 'strong: Call for help')
+})
+
+/** When the hiker is told, in seconds, with one look each second. */
+const toldAt = (until: number, heard: (t: number) => Heard[], seen: (t: number) => Seen[] = () => []) => {
+  const rules = new Rules()
+  return Array.from({ length: until + 1 }, (_, t) => ({ t, alert: rules.decide(seen(t), heard(t), t * SECOND) }))
+    .flatMap(({ t, alert }) => (alert ? [`${t} ${alert.message}`] : []))
+}
+
+test('someone who keeps calling for help is told again every 30 seconds', () => {
+  assert.equal(CALL_AGAIN, 30 * SECOND)
+  assert.deepEqual(toldAt(75, () => [call()]), ['0 Call for help', '30 Call for help', '60 Call for help'])
+  assert.deepEqual(toldAt(35, (t) => (t % 7 ? [] : [call()])), ['0 Call for help', '35 Call for help'], 'at the next call, not in between')
+})
+
+test('nobody is told again when the calls stopped, or were only possible or weak', () => {
+  assert.deepEqual(toldAt(60, (t) => (t < 29 ? [call()] : [])), ['0 Call for help'])
+  assert.deepEqual(toldAt(38, (t) => [call({ sure: t < 29 ? 0.9 : 0.3 })]), ['0 Call for help'], 'the end of the last call')
+  assert.deepEqual(toldAt(60, () => [call({ sure: 0.3 })]), ['0 Possible call for help'])
+  assert.deepEqual(toldAt(60, () => [], () => [animal({ name: 'bear', near: true })]), ['1 Bear behind'])
+})
+
+test('a call that is told again waits for another strong alert, and does not get lost', () => {
+  const bear = (t: number) => (t > 27 ? [animal({ name: 'bear', near: true })] : [])
+  assert.deepEqual(toldAt(40, () => [call()], bear), ['0 Call for help', '29 Bear behind', '32 Call for help'])
 })
 
 test('a weak call does not make a strong one look weaker', () => {

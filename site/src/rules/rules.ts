@@ -28,6 +28,8 @@ export interface Heard {
 // Starting values. Change them on practice clips only, and never after the trials start.
 /** From here on we believe it. Below it, a call is "possible" and an animal needs rustling as well. */
 export const SURE = 0.5
+/** The strong one. It is the only alert that comes again while it goes on. */
+export const CALL = 'Call for help'
 const NEW_PERSON = 'New person behind', NEW_PEOPLE = 'New people behind'
 /** Whether an alert is about someone new. They get one notice, so nothing about them comes a second time. */
 export const isAboutPeople = ({ message }: Alert) => message === NEW_PERSON || message === NEW_PEOPLE
@@ -38,6 +40,8 @@ const CLUE_LASTS = 5000
 export const LOOKS_APART = 5000
 /** Gone for longer than this, and it counts as new when it comes back. */
 const GONE_AFTER = 10_000
+/** Someone who keeps calling for help is told again after this long. */
+export const CALL_AGAIN = 30_000
 /** Time to feel and hear one alert before the next. Only a stronger one cuts in. */
 const ONE_AT_A_TIME = BUZZ_MS
 /** An alert that waited longer than this is old news. */
@@ -77,7 +81,7 @@ export class Rules {
   private last = { at: -Infinity, strength: 0 }
 
   /**
-   * Gives each alert once, at the moment the hiker should get it. Call it once for each look, with what was heard since the last one.
+   * Gives each alert once, at the moment the hiker should get it. Only a call for help that goes on comes again. Call it once for each look, with what was heard since the last one.
    * `seen` and `heard` are only what is new since the last time: [] is nothing, null is a camera or microphone that doesn't work.
    * `now` is in milliseconds. Use the clip's own time, so a clip always gives the same decisions.
    */
@@ -102,11 +106,13 @@ export class Rules {
       if (kind !== 'distress') continue
       const strong = sure >= SURE
       // The end of a scream is weaker. It is still the same call.
-      if (!strong && this.going.get('call')?.alert.level === 'strong') continue
+      const before = this.going.get('call')
+      if (!strong && before?.alert.level === 'strong') continue
+      if (strong && before && now - before.toldAt >= CALL_AGAIN) before.told = 0
       const who = !camera ? '' : now - this.personAt <= CLUE_LASTS ? '. Someone is behind you' : '. Nobody seen yet'
       this.note('call', 'call', {
         level: strong ? 'strong' : 'gentle', side: side ?? 0,
-        message: strong ? 'Call for help' : 'Possible call for help',
+        message: strong ? CALL : 'Possible call for help',
         detail: (side === undefined ? 'Nearby' : side ? SIDES[side] : 'Ahead or behind') + who, ...(!side && { unplaced: true }),
       }, now)
     }

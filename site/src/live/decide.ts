@@ -1,6 +1,6 @@
 import { BUZZ_MS, type Alert } from '../alert.ts'
 import type { Company } from '../company/company.ts'
-import { SURE, isAboutPeople, type Heard, type Seen } from '../rules/rules.ts'
+import { CALL, CALL_AGAIN, SURE, isAboutPeople, type Heard, type Seen } from '../rules/rules.ts'
 import type { Sighting } from '../vision/boxes.ts'
 import { placeOf } from '../vision/place.ts'
 
@@ -41,7 +41,10 @@ export const spoken = (a: Alert) => `${a.message}. ${a.detail}. ${LEVELS[a.level
 export function explain(seen: Seen[], { buzz, shown }: Now, heard: Heard[] = []): [decide: string, act: string] {
   if (buzz) return [`${buzz.message}. ${buzz.detail}.`, `${LEVELS[buzz.level]} alert ${SIDES[buzz.side]}.`]
   // A person gets one notice, even if they come closer or come back, so these words don't fit them.
-  if (shown && !isAboutPeople(shown)) return [`Already told: ${shown.message}. It tells you again only if this gets stronger, or stops and comes back.`, STAYS]
+  if (shown && !isAboutPeople(shown)) {
+    const when = shown.message === CALL ? `if the calls go on for ${CALL_AGAIN / 1000} seconds, or stop and come back` : 'only if this gets stronger, or stops and comes back'
+    return [`Already told: ${shown.message}. It tells you again ${when}.`, STAYS]
+  }
   const sure = seen.filter((s) => s.sure >= SURE), people = sure.filter((s) => s.kind === 'person')
   const why = sure.some((s) => s.kind === 'animal' && s.name !== 'bird') ? 'Maybe an animal. It waits for a second look.'
     : heard.some((h) => h.kind === 'rustle' && h.sure >= SURE) ? 'Rustling. It could be the wind, so it looks harder for 5 seconds.'
