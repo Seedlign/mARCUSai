@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { LOOKS_APART } from '../rules/rules.ts'
 import type { Sighting } from '../vision/boxes.ts'
 import type { Group } from '../vision/names.ts'
-import { label, speed, summary } from './words.ts'
+import { label, looking, speed, summary } from './words.ts'
 
 const named = (s: Sighting, group: Group, sure = 0.8): Sighting => ({ ...s, named: { group, sure } })
 const seen = (kind: Sighting['kind'], sure: number, x = 0.5, h = 0.6): Sighting => ({ kind, sure, box: { x: x - 0.05, y: 0.2, w: 0.1, h } })
@@ -48,6 +49,15 @@ test('speed is easy to read, fast or slow', () => {
   assert.equal(speed(135), '7 looks a second')
   assert.equal(speed(1000), '1 look a second')
   assert.equal(speed(2680), 'One look every 2.7 seconds')
+})
+
+test('says so when it is too slow for the rules to tell about an animal', () => {
+  const fine = 'Looking at the video', slow = LOOKS_APART + 1
+  assert.equal(looking([]), fine)
+  assert.equal(looking([2680, 2680]), fine)
+  assert.equal(looking([slow, LOOKS_APART]), fine, 'one look in time is enough for an alert')
+  assert.equal(looking([slow]), fine, 'the first look is often slow')
+  assert.equal(looking([slow, slow]), 'Looking at the video, but this device is too slow to warn about animals')
 })
 
 test('says what it hears before what it sees', () => {

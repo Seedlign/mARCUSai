@@ -5,7 +5,7 @@ import type { Heard } from '../rules/rules'
 import { isWeak, type Sighting } from '../vision/boxes'
 import { openFinder, type Finder } from '../vision/finder'
 import { SourceError, clip, webcam, type Open, type Source } from './source'
-import { label, speed, summary } from './words'
+import { label, looking, speed, summary } from './words'
 
 const $ = <T extends Element = HTMLElement>(s: string) => document.querySelector<T>(s)!
 const live = $('#live'), screen = $('#live-video'), frozen = $<HTMLCanvasElement>('#live-frozen')
@@ -168,7 +168,7 @@ async function watch(eyes: Finder, { video, trouble }: Source, sounds: Sounds & 
   /** Heard since the last words. */
   let lately: Heard[] = []
   let wordsAt = 0
-  const tell = (list: Sighting[] | null, looking: string) => {
+  const tell = (list: Sighting[] | null, speeds: string) => {
     const { listening, note } = sounds, now = performance.now()
     // Without pictures, sound that isn't ready yet is no help either.
     const heard = list || listening ? sounds.heard : null
@@ -180,7 +180,7 @@ async function watch(eyes: Finder, { video, trouble }: Source, sounds: Sounds & 
     wordsAt = now
     watcher.said(summary(list, lately), lately)
     lately = []
-    pace.textContent = list ? `${looking}${note}` : ''
+    pace.textContent = list ? `${speeds}${note}` : ''
   }
   const say = (words: string) => { if (says.textContent !== words) says.textContent = words }
   for (;;) {
@@ -195,7 +195,7 @@ async function watch(eyes: Finder, { video, trouble }: Source, sounds: Sounds & 
       if (over()) return
       continue
     }
-    say('Looking at the video')
+    say(looking(recent))
     // Waits while the tab is hidden, so it never looks for nobody.
     await new Promise(requestAnimationFrame)
     if (over()) return
