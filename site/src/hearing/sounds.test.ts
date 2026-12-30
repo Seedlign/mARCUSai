@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { Rules } from '../rules/rules.ts'
@@ -46,13 +47,27 @@ test('an answer of the wrong size is a mistake', () => {
   assert.throws(() => fromReady(new Float32Array(3)), /521/)
 })
 
+const silent = ready({})
 const settings = { sounds: ['other', 'distress', 'rustle'], possibleFrom: 0.3 }
 
 test('our own model: takes what it is sure enough about, in its own order', () => {
   const s = readSettings(settings)
-  assert.deepEqual(near(fromOurs([0.1, 0.85, 0.05], s)), [['distress', 85]])
-  assert.deepEqual(near(fromOurs([0.2, 0.4, 0.4], s)), [['distress', 40], ['rustle', 40]])
-  assert.deepEqual(fromOurs([0.75, 0.2, 0.05], s), [])
+  assert.deepEqual(near(fromOurs([0.1, 0.85, 0.05], s, silent)), [['distress', 85]])
+  assert.deepEqual(near(fromOurs([0.2, 0.4, 0.4], s, silent)), [['distress', 40], ['rustle', 40]])
+  assert.deepEqual(fromOurs([0.75, 0.2, 0.05], s, silent), [])
+})
+
+test('our own model has never heard a whistle, so YAMNet still listens for those', () => {
+  const s = readSettings(settings), nothing = [0.98, 0.01, 0.01]
+  assert.deepEqual(near(fromOurs(nothing, s, ready({ [WHISTLE]: 0.9 }))), [['distress', 90]])
+  assert.deepEqual(fromOurs(nothing, s, ready({ [BIRD]: 0.7, [WHISTLE]: 0.6 })), [])
+  assert.deepEqual(fromOurs(nothing, s, ready({ [WHISTLE]: 0.2 })), [])
+  // The surer of the two counts, once.
+  assert.deepEqual(near(fromOurs([0.1, 0.85, 0.05], s, ready({ [WHISTLE]: 0.6 }))), [['distress', 85]])
+})
+
+test('our own model decides about voices and leaves, not YAMNet', () => {
+  assert.deepEqual(fromOurs([0.98, 0.01, 0.01], readSettings(settings), ready({ [SCREAM]: 0.9, [LEAVES]: 0.9 })), [])
 })
 
 test('our own model: a wrong file or answer says what is wrong', () => {
@@ -62,9 +77,9 @@ test('our own model: a wrong file or answer says what is wrong', () => {
   assert.throws(() => readSettings({ ...settings, possibleFrom: 0 }), /possibleFrom/)
   assert.throws(() => readSettings({ ...settings, possibleFrom: 0.6 }), /possibleFrom/)
   const s = readSettings(settings)
-  assert.throws(() => fromOurs([0.5, 0.5], s), /3 scores/)
-  assert.throws(() => fromOurs([2.1, -1, 0.3], s), /softmax/)
-  assert.throws(() => fromOurs([NaN, 0.5, 0.5], s), /softmax/)
+  assert.throws(() => fromOurs([0.5, 0.5], s, silent), /3 scores/)
+  assert.throws(() => fromOurs([2.1, -1, 0.3], s, silent), /softmax/)
+  assert.throws(() => fromOurs([NaN, 0.5, 0.5], s, silent), /softmax/)
 })
 
 test('the clip looks backwards, so its left channel is on the right of the hiker', () => {
@@ -106,4 +121,8 @@ test('a call for help is a strong alert with nobody in view, and rustling alone 
   const alert = new Rules().decide([], withSide(fromReady(ready({ [SCREAM]: 0.8 })), [tone(0.8)]), 0)
   assert.deepEqual([alert?.level, alert?.message, alert?.detail], ['strong', 'Call for help', 'Nearby. Nobody seen yet'])
   assert.equal(new Rules().decide([], fromReady(ready({ [LEAVES]: 0.9 })), 0), null)
+})
+
+test('the settings that come with our own model are ones the site accepts', () => {
+  readSettings(JSON.parse(readFileSync(new URL('./model/listener.json', import.meta.url), 'utf8')))
 })

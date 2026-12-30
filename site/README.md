@@ -2,7 +2,7 @@
 
 - **Real videos:** a ready-made model finds people and animals in a clip or your webcam, and the 3D scene shows them behind the hiker. Another one listens for calls for help and rustling. Both run in the browser, and no video or sound is sent anywhere. Written rules (`docs/rules.md`) then decide what the hiker gets. Someone new gives one gentle notice, and then it stays quiet for them. It goes by the colours of their clothes, never by faces, and forgets everyone when the video stops.
 - **Animal names:** our own model names 10 groups of animals, and the site says "animal" when it isn't sure. `docs/namer.md` says how good it is, and what it gets wrong.
-- **Sounds:** until our own sound model is trained (#13), the ready-made names of YAMNet stand in. `docs/listener.md` explains it, and says how to add ours.
+- **Sounds:** our own model, on top of Google's YAMNet, hears calls for help and rustling. Whistles come from YAMNet itself. `docs/listener.md` says how good it is, and what it gets wrong.
 - **Scripted situations:** show how the clip should behave. No AI is used.
 - **Near or far** is judged by how much of the picture something fills, not by real distance. The cut-off is in `src/vision/place.ts`.
 

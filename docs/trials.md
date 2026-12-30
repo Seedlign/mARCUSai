@@ -106,4 +106,4 @@ Two things it takes for granted:
 - When someone new is close, our AI looks at the same picture up to 3 times (`docs/people.md`). The clip waits for that, on a slow computer too. The live site can't wait. On our laptop it then manages about 2 pictures a second, so its alert can come later than the table says. On a device that needs more than a second for one look, it doesn't look again, so it can take an animal for a person where the table doesn't.
 - Both hear the same sound. Our AI listens every 0.4 seconds, the loudness alarm every 0.2 seconds.
 
-Until our own sound model is there (#13), YAMNet's ready-made names stand in, and the table says so.
+Our own sound model is in the site since 29 December 2026. Without its files, YAMNet's ready-made names stand in, and the table says so.

@@ -19,6 +19,8 @@ Every photo set, clip, sound and model that comes from someone else. Add a row i
 | MobileNetV2, trained on ImageNet (`mobilenet_v2-7ebf99e0.pth`) | Not in the repo. Our own animal model started from it | PyTorch, torchvision | Code: BSD 3-Clause. We found no separate licence for the weights, see below | https://download.pytorch.org/models/mobilenet_v2-7ebf99e0.pth | The starting point for our own animal model |
 | 5,467 animal photos | Not in the repo. `training/photos/photos.csv` lists them | The credit is in the list, for each photo | CC0, CC BY or CC BY-SA, in the list for each photo | iNaturalist. The page is in the list, for each photo | To train and test our own animal model |
 | Our own animal model | `site/src/vision/model/namer.onnx` and `namer.json` | Us, starting from the MobileNetV2 above | Not decided yet. See below for what it learned from | `training/namer/train.py` | Names the animal the finder found |
+| 2,282 sounds from FSD50K | Not in the repo. `training/sound/sounds.csv` lists them | The credit is in the list, for each sound. Collection: Eduardo Fonseca, Xavier Favory, Jordi Pons, Frederic Font and Xavier Serra | CC0 or CC BY 3.0, in the list for each sound. The collection itself is CC BY 4.0 | Freesound. The page is in the list, for each sound. Collection: https://doi.org/10.5281/zenodo.4060432. We downloaded from the copy at https://huggingface.co/datasets/Fhrozen/FSD50k | To train and test our own sound model |
+| Our own sound model | `site/src/hearing/model/listener.onnx` and `listener.json` | Us. It reads what YAMNet, above, makes of a sound | Not decided yet | `training/sound/train.py` | Hears calls for help and rustling |
 
 ## The finder's licence
 
@@ -31,7 +33,7 @@ Checked on 22 December 2026 on Microsoft's own pages:
 
 To check that the model file is the right one, its SHA-256 is `c00ad2ae8213c1d108dfdb91269f9dbcf50590f70d902c1a29183829dac5d4e5`.
 
-## The sound model's licence
+## YAMNet's licence
 
 Checked on 23 December 2026: the [licence of the repository](https://github.com/tensorflow/models/blob/master/LICENSE) puts everything in `/research`, where YAMNet is, under Apache 2.0. The weights are on Google's own storage, linked from YAMNet's README there.
 
