@@ -64,6 +64,8 @@ interface Situation {
   /** How strongly the hiker was told: 0 is not yet. */
   told: number
   toldAt: number
+  /** A call the hiker knows about, that goes on. Any new alert that is just as strong goes first. */
+  again: boolean
   /** When it last was strong: a near animal. */
   strongAt: number
 }
@@ -108,7 +110,7 @@ export class Rules {
       // The end of a scream is weaker. It is still the same call.
       const before = this.going.get('call')
       if (!strong && before?.alert.level === 'strong') continue
-      if (strong && before && now - before.toldAt >= CALL_AGAIN) before.told = 0
+      if (strong && before?.told === STRENGTH.strong && now - before.toldAt >= CALL_AGAIN) Object.assign(before, { told: 0, again: true })
       const who = !camera ? '' : now - this.personAt <= CLUE_LASTS ? '. Someone is behind you' : '. Nobody seen yet'
       this.note('call', 'call', {
         level: strong ? 'strong' : 'gentle', side: side ?? 0,
@@ -158,12 +160,12 @@ export class Rules {
     const before = this.going.get(key), strong = alert.level === 'strong'
     // Two of the same in one look: the strongest counts.
     if (before?.at === now && before.alert.level === 'strong' && !strong) return
-    const { toldAt, strongAt } = before ?? { toldAt: -Infinity, strongAt: now }
+    const { toldAt, strongAt, again } = before ?? { toldAt: -Infinity, strongAt: now, again: false }
     // Only far for a long time, so coming close is news again.
     const told = Math.min(key === 'animal' ? this.toldAnimal() : before?.told ?? 0, now - strongAt > GONE_AFTER ? STRENGTH.gentle : STRENGTH.strong)
     // It may be one that had a name, so that name is not news when it comes back.
     if (key === 'animal') for (const s of this.going.values()) if (s.what === 'animal' && s.told) Object.assign(s, { hereAt: now, ...(strong && { strongAt: now }) })
-    this.going.set(key, { what, alert, at: now, hereAt: now, told, toldAt, strongAt: strong ? now : strongAt })
+    this.going.set(key, { what, alert, at: now, hereAt: now, told, toldAt, again, strongAt: strong ? now : strongAt })
   }
 
   /** How strongly the hiker knows about any animal. One without a name may be one they already know about. */
@@ -178,11 +180,11 @@ export class Rules {
   private pick(now: number): Alert | null {
     const [next] = this.all()
       .filter(({ s, strength, told }) => strength > told && now - s.at <= TOO_OLD)
-      .sort((a, b) => b.strength - a.strength || ORDER.indexOf(a.s.what) - ORDER.indexOf(b.s.what))
+      .sort((a, b) => b.strength - a.strength || Number(a.s.again) - Number(b.s.again) || ORDER.indexOf(a.s.what) - ORDER.indexOf(b.s.what))
     if (!next || (now - this.last.at < ONE_AT_A_TIME && next.strength <= this.last.strength)) return null
-    next.s.told = next.strength
-    next.s.toldAt = now
-    this.last = { at: now, strength: next.strength }
+    // Something new and strong may cut in on a call that is told again.
+    this.last = { at: now, strength: next.s.again ? STRENGTH.gentle : next.strength }
+    Object.assign(next.s, { told: next.strength, toldAt: now, again: false })
     return next.s.alert
   }
 }

@@ -34,7 +34,7 @@ The PRD doesn't answer these. Each one is a named number or a short line in the 
 | Far in one look and near in the next? | The newest look decides |
 | A call for help during a look? | It waits until that look is done. On a laptop without a fast graphics chip, one look takes about 2.6 seconds, so the call can come that much later |
 | Nobody has the page in view? | When the tab is hidden, looking and listening both pause, so there are no alerts. A phone with its screen off probably does the same. Nobody has tried that yet (#25) |
-| Does the same alert repeat? | Only a sure call for help: 30 seconds after the hiker was told, the next sure call is told again, so nobody who keeps calling is forgotten. It can hold back another strong alert for up to 3 seconds. Everything else comes again only when it gets stronger, when it comes back after more than 10 seconds, or when an animal was only far for more than 10 seconds and comes close again |
+| Does the same alert repeat? | Only a sure call for help: 30 seconds after the hiker was told, the next sure call is told again, so nobody who keeps calling is forgotten. A new strong alert always goes before it. Everything else comes again only when it gets stronger, when it comes back after more than 10 seconds, or when an animal was only far for more than 10 seconds and comes close again |
 | A weaker call after a strong one? | It's the end of the same call, so nothing |
 | Two things at once? | Strong before gentle. Then call, animal, failure, person, "something nearby" |
 | How close together? | 3 seconds apart, unless the next one is stronger. It waits up to 5 seconds, then it's dropped. A notice about someone new waits for as long as someone is in view, because it comes only once |

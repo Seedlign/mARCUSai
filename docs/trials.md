@@ -55,7 +55,7 @@ Two lines for each trial, one for each side: `our AI` and `simple alarms`. It re
 It doesn't say who was right. The [test plan](test-plan/README.md) decides that.
 
 - **Alerts before `starts` are in `happened` too.** They are false alarms, unless the plan says otherwise.
-- **An alert that is already going isn't given again** (`docs/rules.md`). So a simple alarm that rings all the time can have no time after `starts`. Only "Call for help" comes again, every 30 seconds while the calls go on. For the simple alarms, that is any loud sound.
+- **An alert that is already going isn't given again** (`docs/rules.md`). So a simple alarm that rings all the time can have no time after `starts`. Only "Call for help" comes again, every 30 seconds while the calls go on. For the simple alarms, that is any loud sound. Test clips are 30 seconds or shorter, so it never happens in a trial.
 - **One bad clip doesn't stop the run.** If the AI itself stops, the page opens it again for the next trial.
 
 ## Scoring and counting

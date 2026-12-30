@@ -26,6 +26,7 @@ It needs 38 clips and 30 sounds. Some are used more than once, so we say that ne
 - **Near** means the animal is at least a third as wide as the picture, or a third as tall. **Far** means smaller than both, for the whole clip. Leave out clips that are close to the line.
 - The thing starts at least 2 seconds into the clip, if possible. The clip goes on for at least 5 seconds after that.
 - A sound without a picture lasts at least 10 seconds.
+- **Cut every clip and sound to 30 seconds or less.** Since 30 December 2026, a call for help that goes on is told again after 30 seconds ([rules.md](../rules.md)). In a longer clip, a noise that started early could be told again just when the real call comes, and look right by luck.
 - In 28 and 29, the second person appears at least 5 seconds after the first.
 - Write down the source and licence of each one in `docs/credits.md`. Keep the files out of the repo.
 - Nobody screams or blows a whistle on a public trail.

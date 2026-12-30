@@ -306,6 +306,26 @@ test('a call that is told again waits for another strong alert, and does not get
   assert.deepEqual(toldAt(40, () => [call()], bear), ['0 Call for help', '29 Bear behind', '32 Call for help'])
 })
 
+test('a call that is told again never holds back a new strong alert', () => {
+  /** A close bear from the first of these looks on, and calls all the time. */
+  const told = (looks: number[], bearFrom: number, bearUntil = Infinity) => {
+    const rules = new Rules()
+    return looks.flatMap((t) => {
+      const alert = rules.decide(t >= bearFrom && t <= bearUntil ? [animal({ name: 'bear', near: true })] : [], [call()], t * SECOND)
+      return alert ? [`${t} ${alert.message}`] : []
+    })
+  }
+  const slow = Array.from({ length: 16 }, (_, i) => Math.round(i * 26) / 10), fast = Array.from({ length: 41 }, (_, i) => i)
+  assert.deepEqual(told(slow, 28.6, 31.2), ['0 Call for help', '31.2 Bear behind', '36.4 Call for help'], 'both at once, on a slow device')
+  assert.deepEqual(told(fast, 30), ['0 Call for help', '30 Call for help', '31 Bear behind'], 'just after it')
+})
+
+test('a call that is told again is a new alert, so it buzzes again', () => {
+  const rules = new Rules(), first = rules.decide([], [call()], 0)
+  for (let t = 5; t < 30; t += 5) rules.decide([], [call()], t * SECOND)
+  assert.notEqual(rules.decide([], [call()], 30 * SECOND), first)
+})
+
 test('a weak call does not make a strong one look weaker', () => {
   const rules = new Rules()
   rules.decide([], [call({ side: -1 })], 0)
