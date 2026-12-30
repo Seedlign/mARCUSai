@@ -42,7 +42,7 @@ export const LOOKS_APART = 5000
 const GONE_AFTER = 10_000
 /** Someone who keeps calling for help is told again after this long. */
 export const CALL_AGAIN = 30_000
-/** Time to feel and hear one alert before the next. Only a stronger one cuts in. */
+/** Time to feel and hear one alert before the next. Only a stronger one cuts in, or a new strong one after a call that is told again. */
 const ONE_AT_A_TIME = BUZZ_MS
 /** An alert that waited longer than this is old news. */
 const TOO_OLD = 5000
