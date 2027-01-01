@@ -28,6 +28,7 @@ The files we play in the trials of the [test plan](test-plan/README.md), for #5 
 
 - None of these files is in the repo. We never train on them, and we don't try them on our AI before the trials.
 - We changed every file. We kept only the seconds in the table, made large pictures smaller, and saved clips as MP4 and sounds as WAV. The changed files keep the licence of the original.
+- `scream-1` is from the recording of the film sound called the Wilhelm scream. We use only its first three screams. The fourth one is also in our sound model's training sounds (Freesound 219453 and 208034), so we left it out.
 - Some clips, such as `person-1` and `group-1`, show real people. We never publish pictures of them.
 
 | What | Our file, and the part of the original | Made by | Licence | Source | Used in |
@@ -46,6 +47,7 @@ The files we play in the trials of the [test plan](test-plan/README.md), for #5 
 | Tegelberg cows | `cattle-near.mp4`, 1.1 to 13.5 s | Dmitry Djouce | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) | <https://commons.wikimedia.org/wiki/File:Tegelberg_cows.webm> | Trial 13 |
 | MAH01470 cow video | `cattle-far.mp4`, 10.6 to 22.4 s | Chris Sampson | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) | <https://commons.wikimedia.org/wiki/File:MAH01470_cow_video.webm> | Trial 14 |
 | Pinnawala-Elephant-Orphanage-05 | `elephant-near.mp4`, 6.1 to 36.0 s | Cherubino | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) | <https://commons.wikimedia.org/wiki/File:Pinnawala-Elephant-Orphanage-05.webm> | Trial 15 |
+| Sri Lankan Elephants in Hurulu Eco Park 01 | `elephant-far.mp4`, 0 to 26.5 s | Cherubino | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) | <https://commons.wikimedia.org/wiki/File:Sri_Lankan_Elephants_in_Hurulu_Eco_Park_01.webm> | Trial 16 |
 | Water monitor (Varanus salvator) | `large-lizard-near.mp4`, 0 to 29.7 s | Eric Gropp | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) | <https://commons.wikimedia.org/wiki/File:Water_monitor_(Varanus_salvator).webm> | Trial 17 |
 | Lace monitor, Sydney, 2023 | `large-lizard-far.mp4`, 14 to 27.6 s | Geoffrey Barker | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | <https://commons.wikimedia.org/wiki/File:Lace_monitor,_Sydney,_2023.webm> | Trial 18 |
 | Giraffes (Giraffa camelopardalis) in zoo | `other-animal-1.mp4`, 1 to 30.9 s | The Nature Box | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) | <https://commons.wikimedia.org/wiki/File:Giraffes_(Giraffa_camelopardalis)_in_zoo.webm> | Trial 19 |
@@ -53,6 +55,7 @@ The files we play in the trials of the [test plan](test-plan/README.md), for #5 
 | Moe's Canyon v1 | `person-1.mp4`, 116 to 145.9 s | Liamd967 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | <https://commons.wikimedia.org/wiki/File:Moe%27s_Canyon_v1.webm> | Trials 21, 68 |
 | Headquarters and Headquarters Squadron Hike, Marine Corps Air Station Iwakuni, Japan, 2026 (1001752) | `group-1.mp4`, 2.4 to 28.0 s | U.S. Navy AFN-IJ by Lance Cpl. Andrew Knight | Public domain, as marked on its source page | <https://commons.wikimedia.org/wiki/File:Headquarters_and_Headquarters_Squadron_Hike,_Marine_Corps_Air_Station_Iwakuni,_Japan,_2026_(1001752).webm> | Trial 30 |
 | Trail walking at dusk | `trail-1.mp4`, 1.6 to 31.5 s | Andrew Keith | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | <https://commons.wikimedia.org/wiki/File:Trail_walking_at_dusk.webm> | Trials 31, 35, 39, 43, 45, 55, 65 |
+| VOXScrm Man eaten by alligator; screams (Wilhelm CS USC) | `scream-1.wav`, 10.3 to 26.3 s | Sheb Wooley | [CC0](https://creativecommons.org/publicdomain/zero/1.0/deed.en) | <https://commons.wikimedia.org/wiki/File:VOXScrm_Man_eaten_by_alligator;_screams_(Wilhelm_CS_USC).wav> | Trials 31, 67 |
 | Walk in a winter forest | `trail-2.mp4`, 0 to 12.6 s | LKorhonen | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | <https://commons.wikimedia.org/wiki/File:Walk_in_a_winter_forest.mpg> | Trials 32, 36, 40, 44, 46, 56, 66 |
 | Walking trail in Coloane, Macau | `trail-3.mp4`, 3 to 32.9 s | JaydenChao | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0) | <https://commons.wikimedia.org/wiki/File:Walking_trail_in_Coloane,_Macau.webm> | Trials 33, 37, 41, 47 |
 | Singapore - Singapore Botanic Gardens - Rain Forest Trail - 2022-12-21 | `trail-4.mp4`, 0 to 29.9 s | Sjenghai | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | <https://commons.wikimedia.org/wiki/File:Singapore_-_Singapore_Botanic_Gardens_-_Rain_Forest_Trail_-_2022-12-21.webm> | Trials 34, 38, 42, 48 |
