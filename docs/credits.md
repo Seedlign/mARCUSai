@@ -27,8 +27,8 @@ Every photo set, clip, sound and model that comes from someone else. Add a row i
 The files we play in the trials of the [test plan](test-plan/README.md), for #5 and #6. All come from Wikimedia Commons. We checked each licence on its page on 1 January 2027.
 
 - None of these files is in the repo. We never train on them, and we don't try them on our AI before the trials.
-- We changed every file. We cut out the seconds in the table, made large pictures smaller, and saved clips as MP4 and sounds as WAV. The changed files keep the licence of the original.
-- `person-1` and `group-1` show real people, so we never publish pictures of them.
+- We changed every file. We kept only the seconds in the table, made large pictures smaller, and saved clips as MP4 and sounds as WAV. The changed files keep the licence of the original.
+- Some clips, such as `person-1` and `group-1`, show real people. We never publish pictures of them.
 
 | What | Our file, and the part of the original | Made by | Licence | Source | Used in |
 |---|---|---|---|---|---|
