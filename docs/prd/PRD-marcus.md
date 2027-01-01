@@ -119,16 +119,18 @@ no. There's no login, server, database, payment or secret. Camera, microphone an
 | When | What |
 |---|---|
 | Week 1: 22-28 Dec | Site online, rules, finder, animal namer trained, interviews, test plan |
-| Week 2: 29 Dec-4 Jan | Sound, people, 3D animals, alerts. **No new features after 1 Jan, with no exceptions.** Trials 2-3 Jan, documents done 4 Jan |
+| Week 2: 29 Dec-4 Jan | Sound, people, 3D animals, alerts. **No new features after 1 Jan.** One exception, decided by Ric on 1 January 2027: the clip demo ([PRD-clip-demo.md](PRD-clip-demo.md)), by 4 Jan. Trials 2-3 Jan, documents done 4 Jan |
 | Buffer: 5-9 Jan | No planned work and no new features. Only for serious faults, late tests or documents, and handing in |
 
 ## Team areas
 
+**Changed by Ric on 1 January 2027.** Until then, acmrsu had the models and Emyol the 3D scene. The layer plan above shows that first split.
+
 | Who | Main area | Also |
 |---|---|---|
-| Ric (Seedlign) | Any area: rules, alerts | Clips, sound recordings, interviews, test plan, process log, handing in |
-| acmrsu | Models: animal namer, sound model, remembering people | Photos, trials |
-| Romeo-04 | Web: the site, running the models in it, trial runner | Design note |
-| Emyol | 3D scene, animals, demo flow | |
+| Ric (Seedlign) | Any area: rules, alerts, models, 3D scene | Photos, clips, sound recordings, test plan, process log, handing in |
+| acmrsu | The clip demo | |
+| Romeo-04 | Web: the site, running the models in it, trial runner | Trials, demo flow, design note |
+| Emyol | External representative: everything that needs someone from outside the team | Interviews, outsiders who try the site and the demo |
 
 Each ticket has one lead and usually a helper from another area. Everyone must be able to explain the whole system, and writes their own reflection.

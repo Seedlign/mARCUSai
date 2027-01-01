@@ -2,7 +2,7 @@
 
 What we ask, how we write it down, and what we change because of it (#9). We need 3 to 5 hikers, and at least one person with a visual or hearing impairment.
 
-**Status:** questions drafted by Romeo-04 on 27 December 2026. Ric leads this. **Nobody has been asked yet.** Romeo-04 proposes to invite people now and hold the talks around 4 and 5 January 2027. That is after our own finish date for documents, 4 January, so the summary uses the buffer days. Ric still has to agree.
+**Status:** questions drafted by Romeo-04 on 27 December 2026. Emyol leads this since 1 January 2027. **Nobody has been asked yet.** Romeo-04 proposes to invite people now and hold the talks around 4 and 5 January 2027. That is after our own finish date for documents, 4 January, so the summary uses the buffer days. Emyol still has to agree.
 
 ## Before you start
 
