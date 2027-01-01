@@ -17,7 +17,7 @@ flowchart LR
 | Bird | Nothing |
 | New person | "New person behind", gentle, once. If more come before the hiker is told, one "New people behind" for all of them |
 | Familiar person | Nothing |
-| Call for help | "Call for help", strong, even with nobody in view. "Possible call for help", gentle, if unsure |
+| Call for help | "Call for help", strong, even with nobody in view. Again every 30 seconds while the calls go on. "Possible call for help", gentle, if unsure |
 | Rustling | For 5 seconds, a weak animal guess is enough for a gentle "Something nearby" |
 | Camera or microphone fails | Says so once, and keeps using the other one |
 
@@ -34,10 +34,10 @@ The PRD doesn't answer these. Each one is a named number or a short line in the 
 | Far in one look and near in the next? | The newest look decides |
 | A call for help during a look? | It waits until that look is done. On a laptop without a fast graphics chip, one look takes about 2.6 seconds, so the call can come that much later |
 | Nobody has the page in view? | When the tab is hidden, looking and listening both pause, so there are no alerts. A phone with its screen off probably does the same. Nobody has tried that yet (#25) |
-| Does the same alert repeat? | No. Only when it gets stronger, when it comes back after more than 10 seconds, or when an animal was only far for more than 10 seconds and comes close again |
+| Does the same alert repeat? | Only a sure call for help: 30 seconds after the hiker was told, the next sure call is told again, so nobody who keeps calling is forgotten. A new strong alert always goes before it. A gentle one waits for it, like for any strong alert, and can get too old. Everything else comes again only when it gets stronger, when it comes back after more than 10 seconds, or when an animal was only far for more than 10 seconds and comes close again |
 | A weaker call after a strong one? | It's the end of the same call, so nothing |
 | Two things at once? | Strong before gentle. Then call, animal, failure, person, "something nearby" |
-| How close together? | 3 seconds apart, unless the next one is stronger. It waits up to 5 seconds, then it's dropped. A notice about someone new waits for as long as someone is in view, because it comes only once |
+| How close together? | 3 seconds apart, unless the next one is stronger, or is strong and new right after a call that was told again. It waits up to 5 seconds, then it's dropped. A notice about someone new waits for as long as someone is in view, because it comes only once |
 | Only rustling, nothing seen? | Nothing. It could be the wind |
 | It had a name, and now it's just "animal"? | The same animal, so nothing new, also when the name comes back. The price: another animal may not be told while a near one without a name is around, even if the first has left |
 | Someone who may be new or familiar? | Nothing, until it's sure. `docs/people.md` explains how it tells |
@@ -52,7 +52,7 @@ const alert = rules.decide(seen, heard, now)  // after every look
 - Call it once for each look, with what was heard since the last one.
 - `seen` and `heard` hold only what is new. `[]` means nothing, `null` means the camera or microphone doesn't work.
 - `now` is in milliseconds. The trials use the clip's own time, so a clip always gives the same decisions. The live site uses a clock that never jumps (`performance.now()`).
-- An alert comes back once. `rules.still(now)` gives what the hiker was told and is still there: the strongest, then the newest. So a screen never goes blank too early.
+- An alert comes back once. Only a call for help that goes on comes again. `rules.still(now)` gives what the hiker was told and is still there: the strongest, then the newest. So a screen never goes blank too early.
 - `checking` on an animal means it needs another look first, by our namer or by the finder (`docs/people.md`).
 - `unplaced` on an alert means it has no side: a call heard with one microphone, or a camera that stopped. The screen then shows no direction.
 - `broken` on an alert means the camera or the microphone doesn't work. It has no side either, and the screen says "Check the clip".

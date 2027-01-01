@@ -43,6 +43,9 @@ test('says what it decided and what the hiker feels', () => {
 
 test('says why it stays quiet', () => {
   assert.deepEqual(why([], null, strong), ['Already told: Bear behind. It tells you again only if this gets stronger, or stops and comes back.', 'No new alert.'])
+  const call = (sure: number) => new Rules().decide([], [{ kind: 'distress', sure }], 0)
+  assert.equal(why([], null, call(0.9))[0], 'Already told: Call for help. It tells you again if the calls go on for 30 seconds, or stop and come back.')
+  assert.match(why([], null, call(0.4))[0], /^Already told: Possible call for help. It tells you again only if this gets stronger/)
   assert.deepEqual(why([seen('animal', 0.3)], null, null), ['Too unsure to warn about.', 'No alert.'])
   assert.equal(why([seen('animal', 0.9, 0.6, 'bird')], null, null)[0], 'A bird. It gives no alert for birds.')
   assert.deepEqual(why([seen('person'), seen('animal')], null, null), ['Maybe an animal. It waits for a second look.', 'No alert.'])
