@@ -20,6 +20,7 @@ Tests use Node's own test runner, so there is nothing extra to install. A test i
 
 ```
 docs/prd/PRD-marcus.md   what we build, how it behaves, the module interfaces
+docs/prd/PRD-clip-demo.md   the clip demo: a small game that shows the real parts in 3D. Not built yet
 docs/adr/                why it is designed this way
 docs/workflow.md         how we work
 docs/models.md           how we made the AI models: the whole story on one page
@@ -63,7 +64,7 @@ training/sound/          makes the site's sound model file from Google's, and tr
 5. This repo is public. No secrets, contact details, interviewee names, proof of eligibility, or text from the private challenge files.
 6. Keep training photos out of the repo. Commit the list and the download script. Record the source and licence of every photo, clip, sound and model.
 7. Test clips are never used for training. Targets never change after results are seen.
-8. No new features after 1 January 2027.
+8. No new features after 1 January 2027. One exception, decided by Ric on 1 January 2027: the clip demo in `docs/prd/PRD-clip-demo.md`, until 4 January. It is a page of its own and changes nothing the trials use.
 9. Never invent a number, a date or a test result.
 10. Never force-push. Never merge a pull request that no teammate has checked. Exception, 23 December 2026, decided by Ric and passed on by Romeo-04: they may merge their own, after an agent's review and a check against the ticket (`docs/workflow.md`).
 
